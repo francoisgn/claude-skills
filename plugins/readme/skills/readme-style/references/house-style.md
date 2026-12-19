@@ -52,7 +52,8 @@ BADGES (§3)
 - **H2 centered `<h1>`** with the product name (not the repo slug when they differ; say the slug in the `<sub>`).
 - **H3 tagline** in `<strong>`, one sentence; the `<sub>` line lists 3–6 capabilities separated by ` · `.
 - **H4 languages and license line** right under the tagline: languages only when translations exist (§8); the
-  license always, SPDX id, linked to `LICENSE`. The license badge may stay in the badge block as well.
+  license always, SPDX id, linked to `LICENSE`. The license badge may stay in the badge block as well; the audit
+  accepts either a link to `LICENSE`/`COPYING` or a shields license badge, never a mere word or URL with "license" in it.
 - **H5 status** as a GitHub admonition (`[!IMPORTANT]` early, `[!WARNING]` beta), never a bold paragraph; removed
   when the project is stable.
 - **H6 support** (a repository with `buy_me_a_coffee: HANDLE` in `.github/FUNDING.yml`, i.e. every shared one):

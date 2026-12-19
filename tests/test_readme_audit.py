@@ -124,6 +124,21 @@ class ReadmeAuditTest(unittest.TestCase):
         _, findings = readme_audit.audit(root, stars=None, forced="tool")
         self.assertNotIn("H6", rules(findings))
 
+    def test_a_slug_with_license_in_it_is_not_the_licence_line(self):
+        lic = '<p align="center"><sub>license <a href="LICENSE">MIT</a></sub></p>'
+        slug = GOOD.replace("github.com/o/demo/", "github.com/o/demo-license-manager/").replace(lic + "\n", "")
+        _, findings = readme_audit.audit(repo(slug), stars=None, forced="tool")
+        self.assertIn("H4", rules(findings))
+        for line in (
+            '<a href="docs/LICENSE.md">MIT</a>',
+            "[MIT](LICENSE)",
+            "<a href='COPYING'>GPL-3.0</a>",
+            '<img src="https://img.shields.io/github/license/o/demo">',
+        ):
+            text = GOOD.replace('<a href="LICENSE">MIT</a>', line)
+            _, findings = readme_audit.audit(repo(text), stars=None, forced="tool")
+            self.assertNotIn("H4", rules(findings), line)
+
     def test_french_contributing_heading_counts(self):
         _, findings = readme_audit.audit(
             repo(GOOD.replace("## Contributing", "## Contribuer")), stars=None, forced="tool"

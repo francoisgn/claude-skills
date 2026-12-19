@@ -110,9 +110,13 @@ def coffee_handle(repo):
     return m.group(1) if m else None
 
 
-# The licence line: a link to the LICENSE file or a licence badge, not any word that starts with "licen"
-# (a tagline about software licences is not the licence line).
-LICENCE_LINE = re.compile(r'href="[^"]*LICEN[CS]E|\]\([^)]*LICEN[CS]E|badge/licen[cs]e', re.IGNORECASE)
+# The licence line: a link to the LICENSE (or COPYING) file, or a shields licence badge. Not any word or URL
+# that contains "licen": a tagline about software licences or a repository slug is not the licence line.
+LICENCE_LINE = re.compile(
+    r"""href=["'](?:[^"']*/)?(?:LICEN[CS]E|COPYING)(?:\.\w+)?["']"""
+    r"|\]\((?:[^)]*/)?(?:LICEN[CS]E|COPYING)(?:\.\w+)?\)"
+    r"|(?i:img\.shields\.io/(?:badge/licen[cs]e|github/license/))"
+)
 
 
 def coffee(header, text, h2, handle, add):
