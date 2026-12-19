@@ -1,0 +1,31 @@
+name: AI review
+
+# Opt-in Claude review of each ready PR (one comment per head, never an approval): the alternative to CodeRabbit on a
+# private repository (free plan = summary only) or on a public one under 10 stars (no automatic review).
+# Credential, stored in THIS repository's settings by its owner (this file holds none):
+#   {{AUTH_LABEL}}
+# Who can spend it: a PR opened from this repository (fork PRs never get a secret: `pull_request`, never
+# `pull_request_target`) AND by a login in the `fromJSON` list below. Any other PR is skipped before any call.
+# How to switch it on, change the credential or stop it:
+# https://github.com/francoisgn/claude-skills/blob/main/plugins/repo-bootstrap/skills/repo-bootstrap/references/ai-review.md
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    if: >-
+      github.event.pull_request.draft == false
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && contains(fromJSON('{{AUTHORS_JSON}}'), github.event.pull_request.user.login)
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write # required by the reusable job; only used by keyless (WIF) auth
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/ai-review.yml@{{BELAYLINE_SHA}} # {{BELAYLINE_REF}}
+    # {{AUTH_BLOCK}} (secrets: / with:, filled by bootstrap.py --ai-review)

@@ -4,7 +4,8 @@
 Usage: bootstrap.py --target DIR --name NAME --owner OWNER --tagline T --promise P --kicker K
                     --item A --item B --item C --item D --command CMD --command-ok TEXT
                     --description TEXT --topic T (5 to 15 times) [--homepage URL]
-                    [--accent #d97757] [--license Apache-2.0] [--branch main] [--status TEXT] [--dry-run]
+                    [--accent #d97757] [--license Apache-2.0] [--branch main] [--status TEXT]
+                    [--ai-review subscription|api|wif [--review-author LOGIN ...]] [--dry-run]
 
 Never overwrites a file that exists (it is listed as "skip"). Writes nothing if an argument is wrong or a
 placeholder stays unfilled. Values are HTML-escaped in .svg, .html and .md files (the README header is HTML). Standard library only.
@@ -12,6 +13,10 @@ placeholder stays unfilled. Values are HTML-escaped in .svg, .html and .md files
 Discoverability (SEO): the description, topics and website go to `.github/repo-settings.json`, which Belayline
 applies at merge. An existing file is completed, never overwritten: a field already set (other than the
 template's placeholder description) is kept.
+
+AI review (opt-in, off without --ai-review): writes `.github/workflows/ai-review.yml`, a caller of Belayline's
+reusable review. It names the secret or variables to read, never a value: the owner stores the credential in the
+repository's own settings. Only PRs from this repository by a listed author run it (default: the owner).
 """
 
 import argparse
@@ -28,6 +33,33 @@ DEST = {"labels.local.json": ".github/labels.local.json"}
 PLACEHOLDER = re.compile(r"\{\{[A-Z0-9_]+\}\}")
 SETTINGS = ".github/repo-settings.json"
 TOPIC = re.compile(r"[a-z0-9][a-z0-9-]{0,49}")
+OPTIONAL = TEMPLATES.parent / "optional"
+AI_REVIEW = ".github/workflows/ai-review.yml"
+# Belayline release whose reusable review is called, pinned by commit (bump both together)
+BELAYLINE_REF = "v0.11.0"
+BELAYLINE_SHA = "7d2784435c3050142e69c65f80a9d211e87a9583"
+LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\[bot\])?")
+MODEL = "claude-sonnet-5-5"
+SECRET_BLOCK = "    secrets:\n      {name}: ${{{{ secrets.{name} }}}}\n    with:\n      model: {model}\n"
+WIF_BLOCK = (
+    "    with:\n      model: {model}\n"
+    "      anthropic_federation_rule_id: ${{{{ vars.ANTHROPIC_FEDERATION_RULE_ID }}}}\n"
+    "      anthropic_organization_id: ${{{{ vars.ANTHROPIC_ORGANIZATION_ID }}}}\n"
+)
+AUTH = {
+    "subscription": (
+        "the owner's Claude subscription (secret CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`)",
+        SECRET_BLOCK.format(name="CLAUDE_CODE_OAUTH_TOKEN", model=MODEL),
+    ),
+    "api": (
+        "the owner's API credit (secret ANTHROPIC_API_KEY)",
+        SECRET_BLOCK.format(name="ANTHROPIC_API_KEY", model=MODEL),
+    ),
+    "wif": (
+        "the owner's API credit, keyless (workload identity federation, repository variables, no secret)",
+        WIF_BLOCK.format(model=MODEL),
+    ),
+}
 DESCRIPTION_MAX = 350  # GitHub's limit; search results show about the first 160 characters
 
 
@@ -44,6 +76,10 @@ def parse(argv):
     p.add_argument("--license", default="Apache-2.0")
     p.add_argument("--branch", default="main", help="integration branch, for the CI badge")
     p.add_argument("--status", default="Nothing released yet.")
+    p.add_argument("--ai-review", choices=sorted(AUTH), help="opt-in AI review workflow and the credential it reads")
+    p.add_argument(
+        "--review-author", action="append", default=[], help="login whose PRs get the review (default: owner)"
+    )
     p.add_argument("--dry-run", action="store_true")
     return p.parse_args(argv)
 
@@ -79,6 +115,32 @@ def values(a):
     }
     v.update({f"ITEM{i + 1}": item for i, item in enumerate(a.item)})
     return v
+
+
+def ai_review(a):
+    """Text of the AI review workflow, or None when not asked for."""
+    if not a.ai_review:
+        if a.review_author:
+            raise ValueError("--review-author: only with --ai-review")
+        return None
+    authors = sorted(set(a.review_author or [a.owner]))
+    bad = [x for x in authors if not LOGIN.fullmatch(x)]
+    if bad:
+        raise ValueError(f"--review-author: GitHub logins expected (bad {bad})")
+    label, block = AUTH[a.ai_review]
+    text = (OPTIONAL / "ai-review.yml").read_text()
+    text = re.sub(r"^ *# \{\{AUTH_BLOCK\}\}.*\n", lambda _: block, text, flags=re.MULTILINE)
+    for key, val in {
+        "AUTH_LABEL": label,
+        "AUTHORS_JSON": json.dumps(authors),
+        "BELAYLINE_REF": BELAYLINE_REF,
+        "BELAYLINE_SHA": BELAYLINE_SHA,
+    }.items():
+        text = text.replace("{{" + key + "}}", val)
+    left = PLACEHOLDER.findall(text)
+    if left:
+        raise ValueError(f"ai-review.yml: unfilled {sorted(set(left))}")
+    return text
 
 
 def fill(text, v, escape):
@@ -127,6 +189,9 @@ def main(argv=None):
         if not target.is_dir():
             raise ValueError(f"--target: not a directory: {target}")
         items = plan(target, values(a))
+        review = ai_review(a)
+        if review is not None:
+            items.append((OPTIONAL / "ai-review.yml", target / AI_REVIEW, review))
     except SystemExit as e:
         return e.code or 2
     except ValueError as e:
