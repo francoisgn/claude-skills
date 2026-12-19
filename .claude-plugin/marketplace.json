@@ -1,0 +1,70 @@
+{
+  "name": "francoisgn-skills",
+  "description": "The operator's Claude Code skills, one plugin per family.",
+  "owner": {
+    "name": "francoisgn"
+  },
+  "plugins": [
+    {
+      "name": "app-publish",
+      "source": "./plugins/app-publish",
+      "description": "Publish an iOS app end to end: App Store visuals, listing texts, device build, TestFlight and App Store through Xcode Cloud promotions.",
+      "category": "development",
+      "tags": [
+        "ios",
+        "app-store",
+        "testflight",
+        "fastlane",
+        "xcode-cloud"
+      ]
+    },
+    {
+      "name": "repo-bootstrap",
+      "source": "./plugins/repo-bootstrap",
+      "description": "Bootstrap a repository the house way: Belayline harness, README to the standard, Excalidraw diagrams, header and social preview, labels.",
+      "category": "development",
+      "tags": [
+        "bootstrap",
+        "readme",
+        "belayline",
+        "excalidraw",
+        "social-preview"
+      ]
+    },
+    {
+      "name": "readme",
+      "source": "./plugins/readme",
+      "description": "One house style for the operator's READMEs (banner header, grouped badges, languages and license on top, visual + text, source map) and a drift audit across repositories.",
+      "category": "productivity",
+      "tags": [
+        "readme",
+        "documentation",
+        "consistency"
+      ]
+    },
+    {
+      "name": "secrets",
+      "source": "./plugins/secrets",
+      "description": "Store a key or password in the macOS login keychain and hand it off as a password-less KeePass .kdbx, without the value ever entering the conversation.",
+      "category": "security",
+      "tags": [
+        "secrets",
+        "keychain",
+        "keepass",
+        "macos"
+      ]
+    },
+    {
+      "name": "repo-hygiene",
+      "source": "./plugins/repo-hygiene",
+      "description": "Clean an old work or legacy repository before archiving or publishing it: secrets and identifying data across the history, anonymisation, docs, checks, licence, history purge.",
+      "category": "security",
+      "tags": [
+        "git",
+        "archive",
+        "anonymisation",
+        "secrets"
+      ]
+    }
+  ]
+}

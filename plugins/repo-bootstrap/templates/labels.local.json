@@ -1,0 +1,4 @@
+[
+  { "name": "area: core", "color": "0e8a16", "axis": "area", "description": "TODO: the main module" },
+  { "name": "area: repo", "color": "c5def5", "axis": "area", "description": "README, diagrams, CI, harness" }
+]

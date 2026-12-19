@@ -1,0 +1,7 @@
+{
+  "name": "repo-hygiene",
+  "version": "0.1.0",
+  "description": "Clean an old work or legacy repository before archiving or publishing it: secrets and identifying data across the whole history, anonymisation, docs, checks, licence, history purge.",
+  "author": { "name": "francoisgn" },
+  "keywords": ["git", "archive", "anonymisation", "secrets", "history"]
+}

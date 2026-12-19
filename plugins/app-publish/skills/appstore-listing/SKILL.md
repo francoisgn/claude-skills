@@ -1,0 +1,61 @@
+---
+name: appstore-listing
+description: Texts of an iOS app's App Store listing — name, subtitle, promotional text, description, keywords, Nouveautés, support / marketing / privacy URLs — drafted, checked against Apple's limits and sent with fastlane deliver (texts only, never a submission). Use when a listing field is empty or to be rewritten, for "description App Store", "mots-clés", "sous-titre", "texte promotionnel", "URL d'assistance", "politique de confidentialité", "/appstore-listing".
+---
+
+# /appstore-listing
+
+Part of the publication chain (`app-publish`). Tools: `tools/asc/fiche-check.py`, fastlane lane `metadata`.
+
+## Source of truth: `fiche.json` in the app repository
+
+Crédit Immo's format (`docs/app-store/fiche.json` in its repository), one locale per file, keys = App Store
+Connect API attributes:
+
+```json
+{
+  "version": "1.0", "locale": "fr-FR",
+  "appInfoLocalization": {"name": "", "subtitle": "", "privacyPolicyUrl": ""},
+  "appStoreVersionLocalization": {"description": "", "keywords": "", "promotionalText": "",
+                                  "whatsNew": "", "supportUrl": "", "marketingUrl": ""}
+}
+```
+
+Its path is `fiche` in the app config. If the repository has none yet, the draft lives in the task's
+`~/agent-work/` folder until the operator decides where it goes (adding it to a repo follows that repo's rules).
+
+## Steps
+
+1. **State**: `asc-state.py <app>` lists the empty fields (required ones in red).
+2. **Draft** from the repository, never from memory: product decisions (ADRs), features actually shipped
+   (changelog, feature list), privacy facts (`PrivacyInfo.xcprivacy`, no analytics SDK in the code). Do not claim a
+   feature the build does not have. Write in the app's language, for its audience.
+3. **Limits**: `fiche-check.py <fiche.json>` (name and subtitle 30, keywords 100 with no space after commas,
+   promotional text 170, description and Nouveautés 4000, https URLs). Keywords: no repeat of words of the name,
+   no competitor's trademark, no "app" / "iPhone".
+4. **Operator review** of the full text, shown in the conversation. Points of fact the agent cannot verify (an
+   affiliation, a legal mention) are asked, not written.
+5. **Send** after the operator's OK:
+   ```sh
+   P="${CLAUDE_PLUGIN_ROOT}/tools"
+   (cd "$P" && fastlane metadata app:<app> fiche:<fiche.json>)                          # check, nothing sent
+   (cd "$P" && fastlane metadata app:<app> fiche:<fiche.json> apply:true [partial:true]) # send
+   ```
+   `partial:true` sends a listing whose URLs are not online yet; empty fields are left untouched.
+   Nouveautés is skipped on a first version (Apple refuses it).
+6. **Verify**: `asc-state.py <app>` again; then the operator reads the page in App Store Connect.
+
+## URLs
+
+Support and privacy policy URLs are required to submit, marketing is optional. The operator's apps have their pages
+on francois-g.com (`https://www.francois-g.com/<slug>/`, `…/<slug>/assistance/`, `…/<slug>/confidentialite/`, the exact form that answers 200; repository `francoisgn/francois-g.com`,
+Crédit Immo's issue #11 and HFR β's #40 are the pattern; the support relay is #19). They are built with
+`/app-site-pages`. Never type them: `python3 "${CLAUDE_PLUGIN_ROOT}/tools/asc/site-pages.py" <app> --fiche <fiche.json> --fill`
+derives them from the app config's `site.slug` and fills the empty fields with those that answer 200 (a URL goes into
+`fiche.json` only once it is online); a field that points elsewhere is kept and reported (`--force` replaces it). The
+pages are in French: a fiche of another locale is filled only with `--force`.
+
+## Not through the API
+
+App Privacy questionnaire, age rating, category, copyright, App Review contact and notes: checklist in
+the `app-publish` skill; Crédit Immo's `docs/app-store/FICHE.md` (sections 181-200) shows how they were answered.

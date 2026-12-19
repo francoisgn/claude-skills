@@ -1,0 +1,49 @@
+/* Thème « nuit » : fond presque noir, halo jaune en pied, légende blanche avec un mot en couleur d'accent. */
+:root { --bg: #0B0C0F; --accent: #FFCB2E; --glow: 255, 183, 3; --ink: #F4F4F6; --muted: #A4A7B0; }
+body { background: var(--bg); font-family: Inter, sans-serif; }
+.f, .asset { background: radial-gradient(100% 34% at 50% 118%, rgba(var(--glow), .32), rgba(var(--glow), 0) 70%), var(--bg); }
+.asset { background: radial-gradient(62% 90% at 50% 125%, rgba(var(--glow), .38), rgba(var(--glow), 0) 70%), var(--bg); }
+h1 { position: absolute; left: 90px; right: 90px; top: 200px; font-weight: 800; font-size: 128px; line-height: 1.05;
+  letter-spacing: -4px; color: var(--ink); text-align: center; }
+b { color: var(--accent); font-weight: inherit; }
+h2 { position: absolute; left: 140px; right: 140px; top: 490px; font-weight: 400; font-size: 54px; line-height: 1.3;
+  color: var(--muted); text-align: center; }
+.device { border: 16px solid #26282E; border-radius: 128px; background: #000;
+  box-shadow: 0 0 0 3px #3A3D45, 0 80px 160px rgba(0, 0, 0, .7); }
+.loupe { border-radius: 64px; border: 5px solid var(--accent); background: #000; box-shadow: 0 50px 110px rgba(0, 0, 0, .8); }
+.hero { position: absolute; left: 0; right: 0; top: 600px; text-align: center; }
+.hero img { width: 640px; margin: 0 auto; border-radius: 144px; box-shadow: 0 0 240px rgba(var(--glow), .5); }
+.hero .n { font-weight: 800; font-size: 236px; letter-spacing: -9px; color: var(--ink); margin-top: 110px; }
+.hero .t { font-weight: 800; font-size: 96px; letter-spacing: -2px; color: var(--accent); margin-top: 16px; }
+.hero .s { font-weight: 400; font-size: 54px; color: var(--muted); margin-top: 64px; line-height: 1.35; }
+.tags { position: absolute; left: 100px; right: 100px; top: 560px; display: flex; flex-direction: column; gap: 48px; }
+.tags div { border: 3px solid #33363D; border-radius: 64px; padding: 64px 70px; background: rgba(255, 255, 255, .045); }
+.tags strong { display: block; font-weight: 800; font-size: 94px; letter-spacing: -2px; color: var(--accent); }
+.tags span { display: block; font-weight: 400; font-size: 50px; color: #B8BBC3; margin-top: 16px; line-height: 1.3; }
+.sig { position: absolute; left: 0; right: 0; bottom: 190px; display: flex; justify-content: center; align-items: center;
+  gap: 30px; font-weight: 800; font-size: 68px; color: var(--ink); }
+.sig img { width: 120px; border-radius: 28px; }
+.plus { position: absolute; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 200px; line-height: 1;
+  color: var(--accent); }
+.note { position: absolute; left: 150px; right: 150px; text-align: center; font-weight: 400; font-size: 54px;
+  line-height: 1.35; color: var(--muted); }
+/* Marque : icône, nom, slogan ; les tailles suivent le font-size du bloc. */
+.lockup { display: flex; align-items: center; gap: .32em; }
+.lockup img { width: 1.5em; border-radius: .34em; box-shadow: 0 0 .7em rgba(var(--glow), .5); }
+.lockup .n { font-weight: 800; font-size: 1em; letter-spacing: -.04em; color: var(--ink); line-height: 1; }
+.lockup .t { font-weight: 800; font-size: .33em; letter-spacing: -.02em; color: var(--accent); margin-top: .3em; }
+.lockup .s { font-weight: 400; font-size: .2em; color: var(--muted); margin-top: .7em; white-space: nowrap; }
+/* Ressources d'en-tête et de recherche : mur de caractères, clé géante, bloc titre, variante jaune. */
+.wall { position: absolute; inset: -40px; font-family: "JetBrains Mono", monospace; font-size: 62px; line-height: 1.55;
+  color: var(--accent); opacity: .17; white-space: pre; overflow: hidden;
+  -webkit-mask-image: radial-gradient(ellipse 44% 58% at 50% 50%, transparent 58%, #000 100%); }
+.bigkey { position: absolute; -webkit-mask-image: radial-gradient(closest-side, #000 66%, transparent 96%); }
+.asset:not(.jaune) .bigkey { mix-blend-mode: screen; }
+.stack { display: flex; flex-direction: column; align-items: flex-start; }
+.head { font-weight: 800; letter-spacing: -.035em; line-height: 1.02; color: var(--ink); }
+.kicker { font-weight: 600; color: var(--muted); letter-spacing: -.01em; white-space: nowrap; }
+.jaune { --ink: #17181B; --accent: #17181B; --muted: #5A4300; background: linear-gradient(180deg, #FFDC55, #FFB703) !important; }
+.jaune .wall { color: #6B4700; opacity: .2; }
+.jaune .device { box-shadow: 0 0 0 3px #3A3D45, 0 90px 170px rgba(80, 48, 0, .5); }
+.jaune .loupe { border-color: #17181B; box-shadow: 0 50px 110px rgba(80, 48, 0, .55); }
+.jaune .lockup img { box-shadow: 0 .12em .4em rgba(80, 48, 0, .45); }

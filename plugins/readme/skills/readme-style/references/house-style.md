@@ -1,0 +1,179 @@
+# README house style
+
+Source of truth for `readme-style` and `readme-audit.py`. Rule ids (H1, S2…) are what the audit prints. Derived
+from the operator's newest READMEs (Crédit Immo, HFR β, SoHo-agent-relay, gcp-inbox-butler, seed-box), audited on
+2026-12-19 across 22 repositories.
+
+Contents: §1 profiles · §2 header · §3 badges · §4 sections · §5 visuals and text · §6 source map · §7 conditional
+blocks · §8 language.
+
+## 1. Profiles
+
+| Profile | Examples | Header | Sections expected |
+|---|---|---|---|
+| **app** | iOS apps | full: banner, tagline + feature line, langs/licence line, badge table (3 rows), store links | Why, How it works, Features, Quick start, Source map, Contributing, License, Support |
+| **service / tool** | relay, seed-box, inbox-butler, soho-monitor | full, badges in one centered row | Why, How it works, Quick start, Configuration, Source map, Development, Contributing, License |
+| **library / harness** | belayline, claude-skills | full or compact, badges in one row | What it does, Quick start, Source map, Contributing, License |
+| **private / ops** | dotfiles, butler, ops-shell, kb | compact: `# Name`, one-line purpose, no banner, no badge required | Source map, Install / Use, Secrets (where it applies) |
+
+A repository with no code on its default branch (README only, work on another branch) gets one line saying where
+the work is, nothing more: an empty showcase looks abandoned.
+
+## 2. Header (public profiles)
+
+Order is fixed; everything centered; nothing above the banner.
+
+```html
+<p align="center">
+  <img src="docs/assets/header.png" width="100%" alt="NAME banner: WHAT THE IMAGE SHOWS">
+</p>
+
+<h1 align="center">NAME</h1>
+
+<p align="center">
+  <strong>One sentence: what it does, for whom.</strong><br>
+  <sub>key capability · key capability · key capability</sub>
+</p>
+
+<p align="center"><sub>English · <a href="README.fr.md">Français</a> &nbsp;|&nbsp; license <a href="LICENSE">MIT</a></sub></p>
+
+BADGES (§3)
+
+> [!IMPORTANT]   ← only while not stable: one or two lines of status, links to TestFlight / issues
+```
+
+- **H1 banner first.** `docs/assets/header.png`, wide: **2560×720** (a 1280×360 source at 2x; Belayline asks about 3:1); its twin is the social preview, §2b. Dark variant
+  optional: `header-dark.png` through `<picture>`. One path for every repository: not `hero.jpg`, `banner.png`,
+  `docs/design/…`. The banner is preferred to an app icon (operator's choice): the icon lives inside the banner.
+- **H2 centered `<h1>`** with the product name (not the repo slug when they differ; say the slug in the `<sub>`).
+- **H3 tagline** in `<strong>`, one sentence; the `<sub>` line lists 3–6 capabilities separated by ` · `.
+- **H4 languages and license line** right under the tagline: languages only when translations exist (§8); the
+  license always, SPDX id, linked to `LICENSE`. The license badge may stay in the badge block as well.
+- **H5 status** as a GitHub admonition (`[!IMPORTANT]` early, `[!WARNING]` beta), never a bold paragraph; removed
+  when the project is stable.
+- **H6 support**: the coffee badge in the PROJECT row; a `[!NOTE]` callout listing real costs only for volunteer
+  projects (HFR β, Kadbix), after the status.
+- **H7 TL;DR** right after the header: 3–5 bullets, RAG emoji allowed (🟢 strength, 🟠 limit, 🔴 never does).
+
+## 2b. Social preview
+
+The image GitHub shows when the repository link is shared. Same motif and same name as the banner, more content,
+because it stands alone (the banner leans on the README under it).
+
+| | Banner (`header.png`) | Social preview (`social-preview.png`) |
+|---|---|---|
+| Size | 1280×360 source, rendered at 2x (2560×720) | **1280×640** exactly (scale 1), **under 1 MB** |
+| Text | name + a short line | name ≥ 96 px, tagline ≥ 32 px, up to **3 capability chips** ≥ 24 px |
+| Extras | none: the README carries them | one optional: install or try command, stylised mock-up, key figure |
+| Margin | free | essentials ≥ 40 px from every edge |
+| Test | renders in light and dark README | **readable shrunk to 400×200** (the hard rule: extras give way to it) |
+
+- **SP1** `docs/assets/social-preview.png`, source next to it in `docs/assets/src/social-preview.html`, sharing the
+  banner's motif script (one drawing, two layouts: subject on the right, text on a darkened left).
+- **SP2** English, no secret, no personal data, no third-party logo or brand mark (naming a product in text is fine).
+- **SP3** Uploaded by hand: Settings → General → Social preview (no API). The agent prepares the file and reports it.
+- **SP4** Changes when the intent changes, not at every version. Private repositories: optional (no link preview).
+- A new repository gets both sources from `/repo-bootstrap` (`header.svg`, `social-preview.html`,
+  `render-visuals.sh`). Otherwise: template `assets/social-preview.html`; renderer: `assets/render.js` (`node render.js "$PWD/<src>.html" <out>.png
+  [scale]`).
+
+## 3. Badges
+
+- **B1 layout.** app: a centered `<table>` with rows `BUILD & SECURITY`, `STACK`, `PROJECT` (labels in `<sub><b>`),
+  as Crédit Immo. Others: one `<p align="center">` row, at most 8 badges. Never bare Markdown badges on their own
+  lines (left-aligned, one per line on mobile).
+- **B2 every badge links to its evidence**: the workflow, the manifest line, the licence file, the doc. A badge
+  without a link is decoration.
+- **B3 live where it can be**: CI = the workflow's own `actions/workflows/<file>/badge.svg` (one form for every
+  repository, not the shields `github/actions/workflow/status` variant); release = `shields/github/v/release`;
+  coverage only from a live source, never a hand-typed number.
+- **B4 one spelling**: label `license` lowercase, value = SPDX id; `harness-Belayline-111111` **without a version**
+  (a pinned version goes stale: Kadbix still said 0.5 at 1.0.0); CodeRabbit = `img.shields.io/coderabbit/prs/github/…`
+  with `labelColor=171717&color=FF570A`; coffee = `Buy me a coffee-☕-FFDD00` with the buymeacoffee logo.
+- **B5 style**: default flat; `style=for-the-badge` only for the one call to action (coffee in a callout, store
+  link), never for a whole row.
+- **B6** no star or download badge before there is something to show (§7).
+
+## 4. Sections
+
+Canonical names and order; a profile skips what does not apply, never renames. French READMEs use the right
+column.
+
+| # | English | French | Content |
+|---|---|---|---|
+| S1 | Why | Pourquoi | The problem, in the user's words |
+| S2 | How it works | Comment ça marche | Diagram + the same in text (§5); replaces "How it fits together", "Architecture" for readers |
+| S3 | Features | Fonctionnalités | What it does today, not the roadmap |
+| S4 | Quick start | Démarrage rapide | Exact commands, replayed |
+| S5 | Configuration | Configuration | Optional |
+| S6 | Source map | Carte du code | §6 |
+| S7 | Progress | Avancement | Belayline `harness:` markers, owned by readme-update |
+| S8 | Development | Développement | Checks, tests, tooling |
+| S9 | Contributing | Contribuer | Points to CONTRIBUTING.md |
+| S10 | License | Licence | Licence and credits, trademark if any |
+| S11 | Support | Soutenir | Coffee, issues |
+
+Synonyms the audit flags (S0): Getting started, Install (public profiles), Run your own, Démarrer → Quick start;
+How it fits together, What it is made of → How it works / Source map; License and credits / and trademark →
+License (credits go inside).
+
+## 5. Visuals and text
+
+The operator's rule: *a visual is easier for a human, but the text must be there for agents.*
+
+- **V1** every image has alt text that states what it shows (not "screenshot", not "diagram").
+- **V2** a diagram or composite image is followed, in the same section, by a list or table carrying the same facts
+  (boxes → rows, arrows → verbs). The "runs on multiple harnesses" card grid is the model: the image for the eye,
+  the sentence and the command below it for the agent.
+- **V3** diagrams are SVG with a dark variant via `<picture>`, sources versioned (Excalidraw, per Belayline).
+- **V4** screenshots show the current product; a screenshot that needs a device is an issue for the operator.
+- **V5** app store visuals: once an app is live, an optional strip `docs/assets/store-strip.png` made from the
+  App Store screenshots (appstore-visuals output), placed after the TL;DR. Regenerate it at each appstore-release,
+  or leave it out: a stale strip is worse than none. Before release, the banner alone.
+
+## 6. Source map
+
+Text-first map of the repository, for humans and agents (after VLC's "Source code sitemap").
+
+````markdown
+## Source map
+
+<!-- readme:begin sitemap -->
+```text
+README.md        — this page
+CONTRIBUTING.md  — how to contribute (issue, branch, checks, PR)
+docs/            — design notes, ADRs, diagrams and their sources
+scripts/         — maintenance scripts run by CI and by hand
+src/             — the application code; start at src/main.swift
+tests/           — unit and integration tests
+```
+<!-- readme:end sitemap -->
+````
+
+- **M1** markers present; one line per top-level entry that a reader needs (hidden files, lock files and
+  generated output left out: `.github/` only when it holds more than CI).
+- **M2** in sync: `readme-audit.py --sitemap` lists entries of the tree missing from the map and map entries gone
+  from the tree. Descriptions are written by hand; a line says what the folder is *for* and where to start.
+- **M3** one format everywhere: a `text` code block, `name — description`, names padded to one column. Not a table,
+  not a `tree` drawing with box characters.
+
+## 7. Conditional blocks
+
+| Block | When | Why |
+|---|---|---|
+| Star history (star-history.com) | public repo with ≥ 25 stars | at 0 stars the chart is an empty flat line: it advertises that nobody came |
+| Stars / downloads badges | same threshold, or downloads ≥ 100/month | same |
+| Contributors wall | ≥ 5 outside contributors | a wall of one avatar reads as a solo project pretending |
+| Store / TestFlight links | the link exists (app config) | "link coming" belongs in the status admonition, not in a badge |
+| Language line | translations exist | §8 |
+
+The audit (rule C1) flags a star history below the threshold when `--stars` is given.
+
+## 8. Language
+
+- Write the README in the language of its audience: English by default; French for a French-only product (Crédit
+  Immo) or a private French repository (dotfiles, butler). Never mixed headings.
+- Translations are separate files `README.<lang>.md`; the language line (H4) lists them, current language first,
+  not a link: `English · Français`. Flags are not used (a flag is a country, not a language).
+- A translation states the date or commit it follows; the audit (L1) flags a translation older than the README by
+  more than 30 days.

@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1280px;height:360px;overflow:hidden;background:#1a120d;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+#c{position:absolute;inset:0}
+.title{position:absolute;left:64px;top:56px;color:#f6ead9}
+.title h1{margin:0;font:800 64px/1 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;letter-spacing:-1.5px;text-shadow:0 4px 24px #000c}
+.title h1 span{color:#d97757}
+.title p{margin:12px 0 0;font:500 22px/1.3 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#e9d8c2;text-shadow:0 2px 12px #000}
+</style></head><body><canvas id="c" width="1280" height="360"></canvas>
+<div class="title"><h1>claude<span>-</span>skills</h1><p>A library of skills, one plugin per family.</p></div>
+<script src="library.js"></script>
+<script>drawLibrary(document.getElementById('c').getContext('2d'),{h:360,cx:840,px:12,shade:{x:260,y:90,r:520}});</script></body></html>

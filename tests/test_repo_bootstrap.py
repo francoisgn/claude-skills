@@ -1,0 +1,148 @@
+"""Tests of plugins/repo-bootstrap/tools/bootstrap.py (no network, no Chrome)."""
+
+import importlib.util
+import json
+import pathlib
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("bootstrap", ROOT / "plugins/repo-bootstrap/tools/bootstrap.py")
+bootstrap = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bootstrap)
+
+ARGS = [
+    "--name",
+    "demo-tool",
+    "--owner",
+    "example",
+    "--tagline",
+    "A tool for <things> & more",
+    "--promise",
+    "does one thing",
+    "--kicker",
+    "demo · ready",
+    "--item",
+    "one",
+    "--item",
+    "two",
+    "--item",
+    "three",
+    "--item",
+    "four",
+    "--command",
+    "demo-tool check",
+    "--command-ok",
+    "all good",
+    "--description",
+    "Demo tool that checks one thing, for people who need it.",
+    "--homepage",
+    "https://example.com/demo",
+] + [x for t in ("cli", "demo", "checks", "python", "automation") for x in ("--topic", t)]
+
+
+class Bootstrap(unittest.TestCase):
+    def run_tool(self, target, *extra):
+        return bootstrap.main(["--target", str(target), *ARGS, *extra])
+
+    def test_writes_every_template_with_values_filled(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_tool(d), 0)
+            t = pathlib.Path(d)
+            for rel in (
+                "README.md",
+                "docs/assets/header.svg",
+                "docs/assets/social-preview.html",
+                "docs/assets/src/render-visuals.sh",
+                "docs/assets/src/README.md",
+                "docs/diagrams/gen.py",
+                "docs/diagrams/render.py",
+                ".github/labels.local.json",
+            ):
+                text = (t / rel).read_text()
+                self.assertNotIn("{{", text, rel)
+            self.assertIn('<h1 align="center">demo-tool</h1>', (t / "README.md").read_text())
+            self.assertIn("github.com/example/demo-tool", (t / "docs/assets/social-preview.html").read_text())
+            json.loads((t / ".github/labels.local.json").read_text())
+
+    def test_seo_settings_written(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_tool(d), 0)
+            s = json.loads((pathlib.Path(d) / ".github/repo-settings.json").read_text())
+            self.assertTrue(s["repository"]["description"].startswith("Demo tool"))
+            self.assertEqual(s["repository"]["homepage"], "https://example.com/demo")
+            self.assertEqual(len(s["topics"]), 5)
+
+    def test_seo_settings_completed_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as d:
+            gh = pathlib.Path(d) / ".github"
+            gh.mkdir()
+            existing = {
+                "repository": {"description": "<one sentence: what>", "has_wiki": False},
+                "topics": ["kept-topic"],
+                "rulesets": [],
+            }
+            (gh / "repo-settings.json").write_text(json.dumps(existing))
+            self.assertEqual(self.run_tool(d), 0)
+            s = json.loads((gh / "repo-settings.json").read_text())
+            self.assertTrue(s["repository"]["description"].startswith("Demo tool"))  # placeholder replaced
+            self.assertFalse(s["repository"]["has_wiki"])
+            self.assertEqual(s["topics"], ["kept-topic"])
+            self.assertEqual(s["rulesets"], [])
+
+    def test_bad_topics_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertNotEqual(self.run_tool(d, "--topic", "Not_A_Topic"), 0)
+            self.assertEqual(list(pathlib.Path(d).iterdir()), [])
+
+    def test_readme_template_passes_the_house_style_audit(self):
+        spec2 = importlib.util.spec_from_file_location(
+            "readme_audit", ROOT / "plugins/readme/skills/readme-style/scripts/readme-audit.py"
+        )
+        audit = importlib.util.module_from_spec(spec2)
+        spec2.loader.exec_module(audit)
+        with tempfile.TemporaryDirectory() as d:
+            self.run_tool(d)
+            _, findings = audit.audit(pathlib.Path(d), stars=None, forced="tool", check_files=False)
+            # M1/M2: the source map is finished by hand once the harness (.harness/) and the code exist
+            self.assertEqual([f for f in findings if f[1] not in ("M1", "M2")], [])
+
+    def test_html_values_escaped_in_svg_and_html(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.run_tool(d)
+            svg = (pathlib.Path(d) / "docs/assets/header.svg").read_text()
+            self.assertIn("A tool for &lt;things&gt; &amp; more", svg)
+            self.assertNotIn("<things>", svg)
+
+    def test_never_overwrites_an_existing_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "README.md").write_text("mine\n")
+            self.assertEqual(self.run_tool(d), 0)
+            self.assertEqual((pathlib.Path(d) / "README.md").read_text(), "mine\n")
+            self.assertTrue((pathlib.Path(d) / "docs/assets/header.svg").exists())
+
+    def test_dry_run_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_tool(d, "--dry-run"), 0)
+            self.assertEqual(list(pathlib.Path(d).iterdir()), [])
+
+    def test_four_items_required(self):
+        with tempfile.TemporaryDirectory() as d:
+            argv = ["--target", d] + [a for a in ARGS if a != "four"]
+            argv.remove("--item")  # drop one --item flag with its value already gone
+            self.assertNotEqual(bootstrap.main(argv), 0)
+            self.assertEqual(list(pathlib.Path(d).iterdir()), [])
+
+    def test_render_script_stays_executable(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.run_tool(d)
+            mode = (pathlib.Path(d) / "docs/assets/src/render-visuals.sh").stat().st_mode
+            self.assertTrue(mode & 0o100)
+
+    def test_bad_accent_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertNotEqual(self.run_tool(d, "--accent", 'red"/><script>'), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

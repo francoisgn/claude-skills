@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""Audit READMEs against the house style (references/house-style.md). Standard library only.
+
+Usage:
+  readme-audit.py REPO_DIR [REPO_DIR ...]   one repo: every finding; several: one drift table
+  readme-audit.py --sitemap REPO_DIR        entries missing from / gone from the source map
+Options: --no-files (README without checkout), --stars N (star-history rule C1), --profile app|tool|lib|ops (else the README's
+<!-- readme:profile X --> marker, else guessed). Exit 1 when a 🔴 finding remains.
+"""
+
+import argparse
+import re
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+RED, ORANGE = "🔴", "🟠"
+PUBLIC = {"app", "tool", "lib"}
+STAR_THRESHOLD = 25
+SYNONYMS = {
+    r"quickstart|getting started|run your own|démarrer|install(ation)?": "Quick start",
+    r"how it fits together|architecture": "How it works",
+    r"what it is made of|contents|structure|carte|layout": "Source map",
+    r"licen[cs]e and .+|licen[cs]e & .+": "License",
+}
+CANONICAL = [
+    "why",
+    "pourquoi",
+    "what it does",
+    "how it works",
+    "comment ça marche",
+    "features",
+    "fonctionnalités",
+    "quick start",
+    "démarrage rapide",
+    "configuration",
+    "source map",
+    "carte du code",
+    "progress",
+    "avancement",
+    "development",
+    "développement",
+    "contributing",
+    "contribuer",
+    "license",
+    "licence",
+    "support",
+    "soutenir",
+]
+IGNORED_ENTRIES = {".git", ".DS_Store", "node_modules", ".build", "build", "dist", "__pycache__"}
+SITEMAP = re.compile(r"<!-- readme:begin sitemap -->(.*?)<!-- readme:end sitemap -->", re.DOTALL)
+IMG = re.compile(r'<img[^>]*?src="([^"]+)"[^>]*>|!\[([^\]]*)\]\(([^)\s]+)[^)]*\)')
+
+
+def readme_of(repo: Path) -> Path | None:
+    return next((p for p in sorted(repo.iterdir()) if re.fullmatch(r"readme(\.md)?", p.name, re.IGNORECASE)), None)
+
+
+def profile_of(repo: Path, text: str, forced: str | None) -> str:
+    if forced:
+        return forced
+    marker = re.search(r"<!-- readme:profile (\w+) -->", text)
+    if marker:
+        return marker.group(1)
+    if repo.name.startswith("ios-app") or list(repo.glob("*.xcodeproj")):
+        return "app"
+    has_badges = "shields.io" in text or "badge.svg" in text
+    return "tool" if has_badges or len(text.splitlines()) > 80 else "ops"
+
+
+def images(text: str):
+    for m in IMG.finditer(text):
+        tag = m.group(0)
+        if m.group(1) is not None:
+            alt = re.search(r'alt="([^"]*)"', tag)
+            yield m.start(), m.group(1), alt.group(1) if alt else ""
+        else:
+            yield m.start(), m.group(3), m.group(2)
+
+
+def is_badge(src: str) -> bool:
+    return "shields.io" in src or "badge.svg" in src or "/badge" in src or "scorecard" in src
+
+
+def sitemap_diff(repo: Path, text: str):
+    block = SITEMAP.search(text)
+    if not block:
+        return None
+    listed = {re.split(r"\s+[—-]\s+", line.strip())[0].rstrip("/") for line in block.group(1).splitlines()}
+    listed = {e for e in listed if e and not e.startswith("```")}
+    present = {p.name for p in repo.iterdir() if p.name not in IGNORED_ENTRIES}
+    expected = {name for name in present if not name.startswith(".")}
+    return sorted(expected - listed), sorted(listed - present)
+
+
+def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool = True):
+    readme = readme_of(repo)
+    if readme is None:
+        return "none", [(RED, "R0", "no README")]
+    text = readme.read_text(encoding="utf-8", errors="replace")
+    prof = profile_of(repo, text, forced)
+    findings = []
+    lines = text.splitlines()
+    first_h2 = next((i for i, line in enumerate(lines) if line.startswith("## ")), len(lines))
+    header = "\n".join(lines[:first_h2])
+    h2 = [line[3:].strip() for line in lines if line.startswith("## ")]
+    french = len(re.findall(r"\b(le|la|les|des|est|pour)\b", text)) > len(re.findall(r"\b(the|and|is|for)\b", text))
+
+    def add(level, rule, msg):
+        findings.append((level, rule, msg))
+
+    if len(text.strip()) < 40:
+        add(ORANGE, "R1", "README is a stub: say where the work is (branch) or write it")
+        return prof, findings
+
+    if prof in PUBLIC:
+        first = header.lstrip()
+        if not re.match(r"(<p[^>]*>\s*)?(<picture>|<img|!\[)", first):
+            add(RED if prof == "app" else ORANGE, "H1", "header does not start with the banner")
+        top_srcs = [s for _, s, _ in images(header) if not is_badge(s)]
+        if top_srcs and not re.search(r"docs/assets/header(-dark)?\.(png|jpg|svg)", top_srcs[0]):
+            add(ORANGE, "H1", f"banner path {top_srcs[0]!r}, expected docs/assets/header.png")
+        if check_files and top_srcs:
+            sp = repo / "docs/assets/social-preview.png"
+            if not sp.exists():
+                add(ORANGE, "SP1", "no docs/assets/social-preview.png (the banner's twin for link previews)")
+            else:
+                head = sp.read_bytes()[:24]
+                size = sp.stat().st_size
+                dims = struct.unpack(">II", head[16:24]) if head[:8] == b"\x89PNG\r\n\x1a\n" else None
+                if dims != (1280, 640) or size >= 1_000_000:
+                    add(ORANGE, "SP1", f"social preview must be a 1280x640 PNG under 1 MB (got {dims}, {size} bytes)")
+        if not re.search(r'<h1 align="center">', header):
+            add(ORANGE, "H2", "title is not a centered <h1>")
+        if not re.search(r"<strong>|<b>|^\*\*[^*]+\*\*", header, re.MULTILINE):
+            add(ORANGE, "H3", "no tagline in bold before the first section")
+        if not re.search(r"licen[cs]e", header, re.IGNORECASE):
+            add(RED, "H4", "license not shown in the header")
+        if list(repo.glob("README.*.md")) and not re.search(r"English|Français|Deutsch|Español", header):
+            add(ORANGE, "H4", "translations exist but no language line in the header")
+        if re.search(r"^\*\*Status", header, re.MULTILINE | re.IGNORECASE):
+            add(ORANGE, "H5", "status as a bold paragraph, use a [!IMPORTANT]/[!WARNING] admonition")
+        if not re.search(r"TL;DR", text):
+            add(ORANGE, "H7", "no TL;DR after the header")
+        if re.search(
+            r"^\[?!\[[^\]]*\]\((https://img\.shields|https://github\.com/[^)]+badge\.svg)", header, re.MULTILINE
+        ):
+            add(ORANGE, "B1", "bare Markdown badges, one per line: use a centered row or the app table")
+        unlinked = len(re.findall(r"^!\[[^\]]*\]\(https://img\.shields", header, re.MULTILINE))
+        if unlinked:
+            add(ORANGE, "B2", f"{unlinked} badge(s) without a link to their evidence")
+        if prof == "app" and "<table" not in header:
+            add(ORANGE, "B1", "app profile: badges belong in the BUILD & SECURITY / STACK / PROJECT table")
+        if not any(re.search(r"quick ?start|démarrage rapide|getting started|démarrer", h, re.IGNORECASE) for h in h2):
+            add(RED, "S4", "no Quick start section")
+        if not any(re.search(r"contribut", h, re.IGNORECASE) for h in h2):
+            add(ORANGE, "S9", "no Contributing section")
+        if not any(re.search(r"^licen[cs]e", h, re.IGNORECASE) for h in h2):
+            add(ORANGE, "S10", "no License section")
+    if "img.shields.io/github/actions/workflow/status" in text:
+        add(ORANGE, "B3", "CI badge through shields; use the workflow's own badge.svg")
+    if re.search(r"badge/License-", text) or (not french and re.search(r"badge/licence-", text)):
+        add(ORANGE, "B4", "license badge label: lowercase `license` (French README: `licence`)")
+    if re.search(r"badge/harness-Belayline(%20|_)\d", text):
+        add(ORANGE, "B4", "Belayline badge pins a version that goes stale; drop the version")
+    if "style=for-the-badge" in header and header.count("style=for-the-badge") > 2:
+        add(ORANGE, "B5", "for-the-badge on a whole row; keep it for one call to action")
+    for h in h2:
+        if h.lower() in CANONICAL:
+            continue
+        for pattern, canon in SYNONYMS.items():
+            if re.fullmatch(pattern, h, re.IGNORECASE):
+                add(ORANGE, "S0", f"section {h!r}: canonical name is {canon!r}")
+    for pos, src, alt in images(text):
+        if is_badge(src):
+            continue
+        if not alt.strip() or alt.strip().lower() in {"screenshot", "image", "diagram", "banner"}:
+            add(RED, "V1", f"image {src!r} has no descriptive alt text")
+        if check_files and not re.match(r"https?://", src) and not (repo / src.split("#")[0]).exists():
+            add(RED, "V1", f"image {src!r} not found in the repository")
+        after = text[pos:].split("\n", 1)[1] if "\n" in text[pos:] else ""
+        nxt = next((ln for ln in after.splitlines() if ln.strip() and not ln.strip().startswith(("</", "<source"))), "")
+        if pos > len(header) and nxt.startswith(("#", "<img", "![", "<picture", "<p align")):
+            add(ORANGE, "V2", f"image {src!r} is not followed by text carrying the same facts")
+    diff = sitemap_diff(repo, text)
+    if diff is None:
+        add(ORANGE, "M1", "no source map (readme:begin/end sitemap markers)")
+    else:
+        missing, gone = diff
+        if missing:
+            add(ORANGE, "M2", f"source map misses: {', '.join(missing)}")
+        if gone:
+            add(ORANGE, "M2", f"source map lists entries gone from the tree: {', '.join(gone)}")
+    if "star-history.com" in text and stars is not None and stars < STAR_THRESHOLD:
+        add(ORANGE, "C1", f"star history with {stars} stars (threshold {STAR_THRESHOLD}): remove it for now")
+    for tr in repo.glob("README.*.md"):
+        ages = [_commit_time(repo, p) for p in (readme, tr)]
+        if None not in ages and ages[0] - ages[1] > 30 * 86400:
+            add(ORANGE, "L1", f"{tr.name} is more than 30 days behind README.md")
+    return prof, findings
+
+
+def _commit_time(repo: Path, path: Path) -> int | None:
+    out = subprocess.run(
+        ["git", "-C", str(repo), "log", "-1", "--format=%ct", "--", path.name],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    return int(out) if out else None
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("repos", nargs="+", type=Path)
+    parser.add_argument("--stars", type=int)
+    parser.add_argument("--profile", choices=["app", "tool", "lib", "ops"])
+    parser.add_argument("--sitemap", action="store_true")
+    parser.add_argument("--no-files", action="store_true", help="skip the local image existence check")
+    args = parser.parse_args()
+
+    if args.sitemap:
+        repo = args.repos[0]
+        readme = readme_of(repo)
+        diff = sitemap_diff(repo, readme.read_text(encoding="utf-8")) if readme else None
+        if diff is None:
+            print("no source map markers")
+            return 1
+        print("missing from the map:", ", ".join(diff[0]) or "none")
+        print("gone from the tree:  ", ", ".join(diff[1]) or "none")
+        return 1 if any(diff) else 0
+
+    results = [(repo.resolve(), *audit(repo, args.stars, args.profile, not args.no_files)) for repo in args.repos]
+    if len(results) == 1:
+        repo, prof, findings = results[0]
+        print(f"{repo.name} (profile {prof}): {len(findings)} finding(s)")
+        for level, rule, msg in findings:
+            print(f"  {level} {rule:4} {msg}")
+    else:
+        groups = ["H", "B", "S", "V", "M"]
+        print("| Repository | Profile | 🔴 | 🟠 | " + " | ".join(groups) + " |")
+        print("|---|---|---|---|" + "---|" * len(groups))
+        for repo, prof, findings in results:
+            reds = sum(f[0] == RED for f in findings)
+            per = [",".join(sorted({f[1] for f in findings if f[1].startswith(g)})) or "·" for g in groups]
+            print(f"| {repo.name} | {prof} | {reds} | {len(findings) - reds} | " + " | ".join(per) + " |")
+    return 1 if any(f[0] == RED for _, _, fs in results for f in fs) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,137 @@
+# Fastfile partagé des skills app-publish. Jamais copié dans le dépôt d'une app : on le lance d'ici.
+#
+#   F="${CLAUDE_PLUGIN_ROOT}/tools"     # dossier qui contient fastlane/Fastfile (plugin app-publish)
+#   (cd "$F" && fastlane device_build app:hfr-beta out:<dossier>)
+#   (cd "$F" && fastlane metadata app:hfr-beta fiche:<fiche.json>)               # vérification seule
+#   (cd "$F" && fastlane metadata app:hfr-beta fiche:<fiche.json> apply:true)    # envoi des textes
+#   partial:true : envoie une fiche incomplète (URL pas encore en ligne) ; les champs vides ne sont pas touchés
+#   (cd "$F" && fastlane creative_assets app:hfr-beta header:<png> search:<png> [overwrite:true] [apply:true])
+#
+# TestFlight et App Store passent par la promotion de branche (Xcode Cloud) : aucune lane d'envoi de binaire ici.
+# Clé API : ASC_KEY_ID, ASC_ISSUER_ID, et ASC_KEY_PATH ou ~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8.
+# Rien n'est jamais soumis à la revue depuis ce fichier (submit_for_review: false partout).
+
+require 'json'
+
+default_platform(:ios)
+opt_out_usage
+
+APPS_DIR = File.expand_path(ENV['APP_PUBLISH_APPS'] || '~/.config/app-publish/apps')
+
+def app_config(key)
+  UI.user_error!("pass app:<key> (a file of #{APPS_DIR})") if key.to_s.empty?
+  path = File.join(APPS_DIR, "#{key}.json")
+  UI.user_error!("no app config #{path}") unless File.file?(path)
+  JSON.parse(File.read(path))
+end
+
+def asc_api_key!
+  key_id = ENV.fetch('ASC_KEY_ID') { UI.user_error!('ASC_KEY_ID is not set') }
+  issuer = ENV.fetch('ASC_ISSUER_ID') { UI.user_error!('ASC_ISSUER_ID is not set') }
+  # ASC_KEY_PATH d'abord, puis l'emplacement par défaut d'Apple ; le chemin n'est jamais affiché.
+  path = [ENV['ASC_KEY_PATH'], "~/.appstoreconnect/private_keys/AuthKey_#{key_id}.p8"]
+         .compact.map { |p| File.expand_path(p) }.find { |p| File.file?(p) }
+  UI.user_error!('no .p8 key found (ASC_KEY_PATH or ~/.appstoreconnect/private_keys)') unless path
+  app_store_connect_api_key(key_id: key_id, issuer_id: issuer, key_filepath: path)
+end
+
+def truthy(value)
+  %w[true yes 1].include?(value.to_s.downcase)
+end
+
+platform :ios do
+  desc 'Development build of the app config\'s scheme, for a device install (devicectl)'
+  lane :device_build do |options|
+    cfg = app_config(options[:app])
+    repo = File.expand_path(options[:repo] || cfg.fetch('local_path'))
+    out = File.expand_path(options[:out] || UI.user_error!('pass out:<folder> (under ~/agent-work)'))
+    xcargs = []
+    xcargs << '-allowProvisioningUpdates' if cfg['allow_provisioning_updates']
+    # Réglages forcés à la compilation (ex. `INFOPLIST_KEY_CFBundleDisplayName=HFR β`), séparés par « ; ».
+    options[:overrides].to_s.split(';').map(&:strip).reject(&:empty?).each { |kv| xcargs << kv.shellescape }
+    build_app(
+      project: File.join(repo, cfg.fetch('project')),
+      scheme: cfg.fetch('scheme'),
+      configuration: cfg.fetch('configuration'),
+      export_method: 'development',
+      export_team_id: cfg.fetch('team_id'),
+      output_directory: out,
+      xcargs: xcargs.join(' ')
+    )
+  end
+
+  desc 'Texts of the listing from a fiche.json (verify only unless apply:true); never submits'
+  lane :metadata do |options|
+    cfg = app_config(options[:app])
+    fiche_path = File.expand_path(options[:fiche] || UI.user_error!('pass fiche:<fiche.json>'))
+    checker = File.expand_path('../asc/fiche-check.py', __dir__)
+    sh('python3', checker, fiche_path, *(truthy(options[:partial]) ? ['--partial'] : []))
+    fiche = JSON.parse(File.read(fiche_path))
+    locale = fiche.fetch('locale')
+    info = fiche['appInfoLocalization'] || {}
+    version = fiche['appStoreVersionLocalization'] || {}
+    localized = lambda do |value|
+      value.to_s.strip.empty? ? nil : { locale => value.to_s.strip }
+    end
+    params = {
+      app_identifier: cfg.fetch('bundle_id'),
+      team_id: cfg['asc_team_id'],
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      skip_app_version_update: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true, # pas d'aperçu HTML interactif
+      name: localized.call(info['name']),
+      subtitle: localized.call(info['subtitle']),
+      privacy_url: localized.call(info['privacyPolicyUrl']),
+      description: localized.call(version['description']),
+      keywords: localized.call(version['keywords']),
+      promotional_text: localized.call(version['promotionalText']),
+      release_notes: localized.call(version['whatsNew']),
+      support_url: localized.call(version['supportUrl']),
+      marketing_url: localized.call(version['marketingUrl'])
+    }.compact
+    fields = params.keys.select { |k| params[k].is_a?(Hash) }
+    # `verify_only` de deliver ne valide que le binaire : sans apply:true, on s'arrête ici.
+    unless truthy(options[:apply])
+      UI.important("Check only, nothing sent: would set #{fields.join(', ')} for #{locale} on #{cfg.fetch('bundle_id')}")
+      next
+    end
+    asc_api_key!
+    UI.important("Sending #{fields.join(', ')} for #{locale}")
+    deliver(params)
+  end
+
+  desc 'Product page header and search results assets (iOS 27+); verify only unless apply:true; never submits'
+  lane :creative_assets do |options|
+    cfg = app_config(options[:app])
+    locale = options[:locale] || cfg.fetch('primary_locale')
+    group = options[:group] || 'DEFAULT_PROFILE'
+    entries = []
+    { header: 'PRODUCT_PAGE_HEADER_ASSET', search: 'APP_STORE_SEARCH_RESULTS_ASSET' }.each do |opt, type|
+      next unless options[opt]
+      path = File.expand_path(options[opt])
+      UI.user_error!("no file #{path}") unless File.file?(path)
+      entries << { locale: locale, path: path, placement_type: type, placement_group: group }
+    end
+    UI.user_error!('pass header:<png> and/or search:<png>') if entries.empty?
+    asc_api_key!
+    unless truthy(options[:apply])
+      UI.important("Verify only: would place #{entries.map { |e| "#{e[:placement_type]} <- #{File.basename(e[:path])}" }.join(', ')}")
+      next
+    end
+    deliver(
+      app_identifier: cfg.fetch('bundle_id'),
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      skip_metadata: true,
+      skip_app_version_update: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true,
+      creative_assets: entries,
+      overwrite_creative_assets: truthy(options[:overwrite])
+    )
+  end
+end

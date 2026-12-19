@@ -1,0 +1,11 @@
+{
+  "name": "appstore-gfx",
+  "private": true,
+  "description": "App Store visuals: layout as data, rendered to exact size with Playwright",
+  "dependencies": {
+    "@fontsource/fraunces": "5.3.2",
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "playwright": "1.63.0"
+  }
+}

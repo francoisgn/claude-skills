@@ -1,0 +1,28 @@
+{
+  "_doc": "Example app config (one JSON per app, outside the plugin). No secret here: the API key comes from the environment (ASC_*).",
+  "name": "Demo App β",
+  "bundle_id": "com.example.demoapp.beta",
+  "team_id": "ABCDE12345",
+  "asc_app_id": "1234567890",
+  "repo": "OWNER/ios-app_demo",
+  "local_path": "~/Git/ios-app_demo",
+  "project": "App/DemoApp.xcodeproj",
+  "scheme": "DemoApp Beta",
+  "configuration": "Beta",
+  "primary_locale": "fr-FR",
+  "fiche": "docs/app-store/fiche.json",
+  "site": {
+    "slug": "demo-app"
+  },
+  "branches": {
+    "integration": "develop",
+    "testflight": "beta",
+    "app_store": "main"
+  },
+  "xcode_cloud": {
+    "testflight_workflow": "TestFlight (beta)",
+    "app_store_workflow": null
+  },
+  "allow_provisioning_updates": true,
+  "notes": "Repo rules win: AGENTS.md §0, §8, §12 of the app repository (TestFlight and App Store are operator-only)."
+}

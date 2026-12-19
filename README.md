@@ -1,0 +1,146 @@
+<p align="center">
+  <img src="docs/assets/header.png" width="100%" alt="claude-skills banner: Clawd, the orange pixel mascot, stands in front of a wide wooden library full of books, holding a blue book and a green book, with a small stack of books at its feet; title claude-skills, tagline A library of skills, one plugin per family">
+</p>
+
+<h1 align="center">claude-skills</h1>
+
+<p align="center">
+  <strong>Reusable Claude Code skills and plugins, one plugin per family, in one marketplace.</strong><br>
+  <sub>iOS App Store publishing · repository bootstrap and SEO · README house style · secrets hand-off · legacy repo cleanup · Agent Skills lint</sub>
+</p>
+
+<p align="center"><sub>English &nbsp;|&nbsp; license <a href="LICENSE">MIT</a></sub></p>
+
+<p align="center">
+  <a href=".github/workflows/ci.yml"><img alt="CI" src="https://github.com/francoisgn/claude-skills/actions/workflows/ci.yml/badge.svg"></a>
+  <a href=".claude-plugin/marketplace.json"><img alt="Claude Code plugin marketplace" src="https://img.shields.io/badge/Claude%20Code-marketplace-D97757?logo=claude&amp;logoColor=white"></a>
+  <a href="scripts/skill-lint.py"><img alt="Agent Skills spec, linted" src="https://img.shields.io/badge/Agent%20Skills-spec%20linted-111111"></a>
+  <a href="scripts/skill-lint.py"><img alt="Python 3, standard library and PyYAML" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&amp;logoColor=white"></a>
+  <a href=".pre-commit-config.yaml"><img alt="pre-commit" src="https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit"></a>
+  <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
+
+**TL;DR**
+
+- 🟢 **The registry**: every skill that is not tied to one repository lives here, packaged as a plugin; a repository
+  that needs it points here instead of keeping a copy (dotfiles installs the plugins with `install.sh`).
+- 🟢 **Checked**: `skill-lint.py` holds every `SKILL.md` to the [Agent Skills spec](https://agentskills.io/specification)
+  in pre-commit and CI; `trigger-eval.py` shows which skill fires when the neighbours are installed.
+- 🟠 **Local marketplace**: cloud sessions (claude.ai/code) do not load it; they use the plugins enabled on the
+  claude.ai account.
+- 🔴 **Never a secret here**: credentials come from the environment or the macOS keychain, at run time.
+
+## What it does
+
+<p align="center">
+  <img src="docs/assets/inventory.png" width="100%" alt="Inventory of the registry: five plugin cards, app-publish (iOS app visuals, listing, site pages, TestFlight, App Store), repo-bootstrap (a new repository the house way: harness, README, visuals, SEO), readme (one README house style and a drift audit), secrets (keychain storage and KeePass hand-off, never in the chat), repo-hygiene (clean a legacy repo before archiving or publishing it), and the install command">
+</p>
+
+The same inventory, as text:
+
+| Plugin | Skills | What for |
+|---|---|---|
+| [`app-publish`](plugins/app-publish) | `app-publish`, `appstore-visuals`, `appstore-listing`, `app-site-pages`, `app-device-build`, `testflight`, `appstore-release` | Publish an iOS app end to end: App Store visuals, listing texts, its public pages on the operator's site, device build, TestFlight and App Store through Xcode Cloud branch promotions, submission and release |
+| [`repo-bootstrap`](plugins/repo-bootstrap) | `repo-bootstrap` | Bootstrap a repository the house way: Belayline harness, README to the standard, Excalidraw diagrams, header banner and social preview, discoverability (description, topics, website), labels |
+| [`readme`](plugins/readme) | `readme-style` | One house style for every README (banner header, grouped badges, languages and license on top, visual + text, source map) and a drift audit across repositories |
+| [`secrets`](plugins/secrets) | `secret-store` | Store a key or password in the macOS login keychain and hand it off as a password-less KeePass `.kdbx`; the value never enters the conversation |
+| [`repo-hygiene`](plugins/repo-hygiene) | `archive-cleanup` | Clean an old work or legacy repository before archiving or publishing it: secrets and identifying data across the history, anonymisation, docs, checks, licence, history purge |
+
+Skill collections read to shape these, and what was taken from each: [docs/REFERENCES.md](docs/REFERENCES.md).
+
+## Quick start
+
+```sh
+claude plugin marketplace add francoisgn/claude-skills      # or a local clone: ~/Git/claude-skills
+claude plugin install app-publish@francoisgn-skills         # same for repo-bootstrap, readme, secrets, repo-hygiene
+```
+
+Skills are invoked as `/<plugin>:<skill>` (`/app-publish:testflight`, `/secrets:secret-store`), or by their
+description. Installing copies the plugin into the profile's cache, pinned to its `version`: after an edit, bump the
+version in `plugins/<plugin>/.claude-plugin/plugin.json`, then `claude plugin update <plugin>@francoisgn-skills` and
+`/reload-plugins`.
+
+## Features
+
+### app-publish
+
+- Public pages: an app config's `site.slug` gives its three listing URLs on the operator's site; `tools/asc/site-pages.py`
+  checks they answer 200 and fills `fiche.json`, `asc-state.py` flags missing pages (skill `app-site-pages`).
+- Engines: `tools/asc/` (App Store Connect API, Python standard library + `openssl`, dry run by default) and
+  `tools/fastlane/Fastfile` (fastlane 2.243.0+: device build, listing texts, creative assets). TestFlight and the
+  App Store are fed only by Xcode Cloud on branch promotions; nothing uploads a binary from the Mac.
+- App configs live outside the plugin, one JSON per app in `~/.config/app-publish/apps/` (or `$APP_PUBLISH_APPS`);
+  model: [`examples/app.example.json`](plugins/app-publish/examples/app.example.json).
+- Credentials from the environment only: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH` (or the `.p8` in
+  `~/.appstoreconnect/private_keys/`), `ASC_KEY_P8` in CI.
+
+### repo-bootstrap
+
+- `tools/bootstrap.py` copies the templates with the project's values (README in the house style, header and social
+  preview sources, Excalidraw diagram generator, labels), never overwriting a file, and completes
+  `.github/repo-settings.json` with the description, topics and website that Belayline applies at merge.
+- SEO checklist (name, description, topics, website, README opening, social preview, licence, releases): §4b of
+  the skill.
+
+### readme
+
+- Rules: [`house-style.md`](plugins/readme/skills/readme-style/references/house-style.md) (profiles, header, social preview, badges,
+  section names, visuals with text, source map, conditional blocks such as star history, languages); what was taken
+  from other projects: [`inspirations.md`](plugins/readme/skills/readme-style/references/inspirations.md).
+- Audit, standard library only: `plugins/readme/skills/readme-style/scripts/readme-audit.py REPO…` (one repository:
+  every finding; several: the drift table), `--sitemap REPO` for the source map, `--stars N` for the star-history rule.
+- Belayline projects keep `/readme-update` for the progress table and the architecture diagram.
+
+### secrets
+
+- One script, `plugins/secrets/skills/secret-store/secret-store.sh`: `put` reads the value from a pipe or a masked
+  prompt into the login keychain; the `.kdbx` export has no master password and is meant to be imported into a
+  protected vault, then deleted. macOS only (`security`).
+
+### repo-hygiene
+
+- `archive-cleanup` walks the whole history for secrets and identifying data (employer, customers, colleagues,
+  internal hosts, product names), anonymises consistently, then purges the history with an orphan commit and a
+  recreated GitHub repository. Destructive steps wait for the operator's approval.
+
+## Source map
+
+<!-- readme:begin sitemap -->
+```text
+README.md                — this page
+LICENSE                  — MIT
+.claude-plugin/          — the marketplace manifest: one entry per plugin
+plugins/                 — one folder per plugin: .claude-plugin/plugin.json, skills/, its tools
+scripts/                 — skill-lint.py (spec check) and trigger-eval.py (which skill fires)
+evals/                   — trigger cases: queries and the skill each must (or must not) fire
+tests/                   — tests without network, run by pre-commit and CI
+docs/                    — REFERENCES.md (skill collections read); banner, social preview and inventory images with their sources
+```
+<!-- readme:end sitemap -->
+
+## Development
+
+```sh
+pre-commit install
+pre-commit run --all-files     # JSON/YAML, ShellCheck, ruff, gitleaks, skill lint, tests without network
+claude plugin validate . && claude plugin validate plugins/<plugin>
+scripts/trigger-eval.py evals/trigger-cases.json 2 /tmp/trigger.json plugins/*/skills ~/Git/dotfiles/claude/skills
+node docs/assets/src/render.js "$PWD/docs/assets/src/header.html" docs/assets/header.png 2 1280x360   # banner 2560x720 (Playwright)
+node docs/assets/src/render.js "$PWD/docs/assets/src/social-preview.html" docs/assets/social-preview.png 1   # link preview, uploaded by hand
+node docs/assets/src/render.js "$PWD/docs/assets/src/inventory.html" docs/assets/inventory.png   # inventory: update with the plugins
+```
+
+`trigger-eval.py` calls `claude -p` and spends tokens: run it by hand after a description change, never in CI.
+
+## Contributing
+
+A skill joins the registry when it is useful outside one repository; a skill tied to one repository's data stays
+there (the `agent-*` skills stay in dotfiles, next to `agents/registry.yaml`). Moving one here: copy it under
+`plugins/<family>/skills/`, make its paths plugin-relative (`${CLAUDE_PLUGIN_ROOT}`), add the plugin to
+`marketplace.json`, delete it from the source repository and point there to this registry. Every change: a branch,
+`pre-commit run --all-files` green, a version bump of the plugin, a trigger case when a description changes.
+
+## License
+
+[MIT](LICENSE). The skills read from other projects are credited in
+[docs/REFERENCES.md](docs/REFERENCES.md); nothing was copied from them.
