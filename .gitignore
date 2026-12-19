@@ -4,3 +4,6 @@ package-lock.json
 .DS_Store
 *.p8
 *.local
+
+# claude plugin eval : résultats et rapports locaux
+plugins/*/evals/results/

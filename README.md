@@ -25,7 +25,7 @@
 - 🟢 **The registry**: every skill that is not tied to one repository lives here, packaged as a plugin; a repository
   that needs it points here instead of keeping a copy (dotfiles installs the plugins with `install.sh`).
 - 🟢 **Checked**: `skill-lint.py` holds every `SKILL.md` to the [Agent Skills spec](https://agentskills.io/specification)
-  in pre-commit and CI; `trigger-eval.py` shows which skill fires when the neighbours are installed.
+  in pre-commit and CI; each plugin carries trigger cases for the native `claude plugin eval`.
 - 🟠 **Local marketplace**: cloud sessions (claude.ai/code) do not load it; they use the plugins enabled on the
   claude.ai account.
 - 🔴 **Never a secret here**: credentials come from the environment or the macOS keychain, at run time.
@@ -110,9 +110,8 @@ version in `plugins/<plugin>/.claude-plugin/plugin.json`, then `claude plugin up
 README.md                — this page
 LICENSE                  — MIT
 .claude-plugin/          — the marketplace manifest: one entry per plugin
-plugins/                 — one folder per plugin: .claude-plugin/plugin.json, skills/, its tools
-scripts/                 — skill-lint.py (spec check) and trigger-eval.py (which skill fires)
-evals/                   — trigger cases: queries and the skill each must (or must not) fire
+plugins/                 — one folder per plugin: .claude-plugin/plugin.json, skills/, evals/ (trigger cases), its tools
+scripts/                 — skill-lint.py (spec check)
 tests/                   — tests without network, run by pre-commit and CI
 docs/                    — REFERENCES.md (skill collections read); banner, social preview and inventory images with their sources
 ```
@@ -124,13 +123,15 @@ docs/                    — REFERENCES.md (skill collections read); banner, soc
 pre-commit install
 pre-commit run --all-files     # JSON/YAML, ShellCheck, ruff, gitleaks, skill lint, tests without network
 claude plugin validate . && claude plugin validate plugins/<plugin>
-scripts/trigger-eval.py evals/trigger-cases.json 2 /tmp/trigger.json plugins/*/skills ~/Git/dotfiles/claude/skills
+claude plugin eval plugins/<plugin> --tag trigger --ablation none --no-publish   # which skill fires (spends tokens)
 node docs/assets/src/render.js "$PWD/docs/assets/src/header.html" docs/assets/header.png 2 1280x360   # banner 2560x720 (Playwright)
 node docs/assets/src/render.js "$PWD/docs/assets/src/social-preview.html" docs/assets/social-preview.png 1   # link preview, uploaded by hand
 node docs/assets/src/render.js "$PWD/docs/assets/src/inventory.html" docs/assets/inventory.png   # inventory: update with the plugins
 ```
 
-`trigger-eval.py` calls `claude -p` and spends tokens: run it by hand after a description change, never in CI.
+Trigger cases live in `plugins/<plugin>/evals/<case>/` (`prompt.md` + a `tool_used: Skill` grader: `fires` must
+call the skill, `stays-silent` must not). Run them by hand after a description change: they spend tokens, so
+not in CI. Format: [plugin evals](https://code.claude.com/docs/en/plugin-evals).
 
 ## Contributing
 
@@ -138,7 +139,8 @@ A skill joins the registry when it is useful outside one repository; a skill tie
 there (the `agent-*` skills stay in dotfiles, next to `agents/registry.yaml`). Moving one here: copy it under
 `plugins/<family>/skills/`, make its paths plugin-relative (`${CLAUDE_PLUGIN_ROOT}`), add the plugin to
 `marketplace.json`, delete it from the source repository and point there to this registry. Every change: a branch,
-`pre-commit run --all-files` green, a version bump of the plugin, a trigger case when a description changes.
+`pre-commit run --all-files` green, a version bump of the plugin, a trigger case in its `evals/` when a
+description changes.
 
 ## License
 
