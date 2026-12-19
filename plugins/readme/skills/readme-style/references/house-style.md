@@ -63,8 +63,8 @@ because it stands alone (the banner leans on the README under it).
 | | Banner (`header.png`) | Social preview (`social-preview.png`) |
 |---|---|---|
 | Size | 1280×360 source, rendered at 2x (2560×720) | **1280×640** exactly (scale 1), **under 1 MB** |
-| Text | name + a short line | name ≥ 96 px, tagline ≥ 32 px, up to **3 capability chips** ≥ 24 px |
-| Extras | none: the README carries them | one optional: install or try command, stylised mock-up, key figure |
+| Text | name + a short line | name ≥ 96 px, tagline ≥ 32 px, up to **3 stable chips** ≥ 22 px (traits, not an inventory) |
+| Extras | none: the README carries them | up to two: how it works in 3 steps, install or try command, stylised mock-up |
 | Margin | free | essentials ≥ 40 px from every edge |
 | Test | renders in light and dark README | **readable shrunk to 400×200** (the hard rule: extras give way to it) |
 
@@ -73,6 +73,9 @@ because it stands alone (the banner leans on the README under it).
 - **SP2** English, no secret, no personal data, no third-party logo or brand mark (naming a product in text is fine).
 - **SP3** Uploaded by hand: Settings → General → Social preview (no API). The agent prepares the file and reports it.
 - **SP4** Changes when the intent changes, not at every version. Private repositories: optional (no link preview).
+- **SP5** No inventory: never the list of skills, plugins, features, versions or counts, which change all the time
+  and leave a stale image in every link already shared. Show what stays true: what it is, how it is used (steps,
+  command), stable traits (spec followed, licence, how it is tested).
 - A new repository gets both sources from `/repo-bootstrap` (`header.svg`, `social-preview.html`,
   `render-visuals.sh`). Otherwise: template `assets/social-preview.html`; renderer: `assets/render.js` (`node render.js "$PWD/<src>.html" <out>.png
   [scale]`).

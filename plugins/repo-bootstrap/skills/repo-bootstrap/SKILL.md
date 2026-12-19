@@ -19,7 +19,7 @@ values filled in, never overwriting a file that exists.
 | language, licence | the brief; `LICENSE` | English for a public repo, `Apache-2.0` |
 | tagline (one line, what it is) and promise (what it guarantees) | the brief | `a Gmail toolkit for AI agents` / `never sends, never deletes` |
 | kicker (status dot text) | short, two words with ` · ` | `inbox · guarded` |
-| four items: TL;DR, banner lines, preview menu | the brief | the four things that matter, worst risk last |
+| four items: TL;DR, banner lines, preview menu | the brief | the four things that matter, worst risk last; stable promises, never an inventory that changes (house style SP5) |
 | command and its `ok` line | the product's own first command | `demo-tool check` / `3 checks passed` |
 | accent colour of the mascot | operator, default Claude orange `#d97757` | |
 | description (SEO) | the brief: one sentence, what it does and for whom, main keywords in the first 160 characters, 350 max | `Gmail toolkit for AI agents: read, label and draft, never send.` |
