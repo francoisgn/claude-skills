@@ -271,6 +271,25 @@ def seo(meta: dict, declared: dict | None):
     return out
 
 
+def private_images(text: str, private: bool):
+    """V6: in a private repository the GitHub iOS app shows no SVG from the repository or from github.com."""
+    if not private:
+        return []
+    out = []
+    for _, src, _ in images(text):
+        local = not src.startswith(("http://", "https://"))
+        if src.split("?")[0].lower().endswith(".svg") and (local or "github.com/" in src):
+            what = "workflow badge" if "/actions/workflows/" in src else "SVG image"
+            out.append(
+                (
+                    ORANGE,
+                    "V6",
+                    f"private repository, {what} {src!r} does not load in the GitHub iOS app: PNG, or a static shields badge",
+                )
+            )
+    return out
+
+
 def github_meta(repo: Path) -> dict | None:
     """The repository's GitHub fields through `gh api`, or None (no remote, no gh, no network)."""
     url = subprocess.run(
@@ -328,6 +347,11 @@ def main() -> int:
                 continue
             settings = repo / ".github/repo-settings.json"
             findings += seo(meta, json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else None)
+            readme = readme_of(repo)
+            if readme is not None:
+                findings += private_images(
+                    readme.read_text(encoding="utf-8", errors="replace"), bool(meta.get("private"))
+                )
     if len(results) == 1:
         repo, prof, findings = results[0]
         print(f"{repo.name} (profile {prof}): {len(findings)} finding(s)")

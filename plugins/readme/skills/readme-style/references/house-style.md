@@ -138,6 +138,10 @@ The operator's rule: *a visual is easier for a human, but the text must be there
   (boxes → rows, arrows → verbs). The "runs on multiple harnesses" card grid is the model: the image for the eye,
   the sentence and the command below it for the agent.
 - **V3** diagrams are SVG with a dark variant via `<picture>`, sources versioned (Excalidraw, per Belayline).
+- **V6** private repository: the GitHub iOS app does not load SVGs from the repository nor GitHub's own workflow
+  badges (seen on 2026-12-19: "?" boxes; JPEG/PNG and shields badges load; Safari loads all). The README shows PNG
+  renders of the diagrams (2x, light and dark), the SVG and Excalidraw sources stay next to them; CI badges are static
+  shields badges linked to the workflow until the repository is public. The audit checks it with `--seo`.
 - **V4** screenshots show the current product; a screenshot that needs a device is an issue for the operator.
 - **V5** app store visuals: once an app is live, an optional strip `docs/assets/store-strip.png` made from the
   App Store screenshots (appstore-visuals output), placed after the TL;DR. Regenerate it at each appstore-release,

@@ -156,7 +156,19 @@ class ReadmeAuditTest(unittest.TestCase):
         self.assertEqual(readme_audit.seo(dict(meta, private=True, topics=["a"]), None), [])
         self.assertIn("D2", rules(readme_audit.seo(dict(meta, private=True, topics=[]), None)))
 
-    def test_star_history_below_threshold(self):
+    def test_private_repository_svg_images(self):
+        # GitHub iOS app (2026-12-19): a private repository's SVGs do not load, PNG and shields badges do
+        text = GOOD.replace(
+            "**TL;DR**",
+            '<img src="docs/diagrams/a.svg" alt="A diagram of the parts">\n'
+            '<img src="https://github.com/o/demo/actions/workflows/ci.yml/badge.svg" alt="CI">\n\n**TL;DR**',
+        )
+        # GOOD itself carries a workflow badge: three V6 in all
+        self.assertEqual([f[1] for f in readme_audit.private_images(text, private=True)], ["V6", "V6", "V6"])
+        self.assertEqual(readme_audit.private_images(text, private=False), [])
+        png = '<img src="docs/diagrams/a.png" alt="A diagram"> <img src="https://img.shields.io/badge/CI-x-blue" alt="CI">'
+        self.assertEqual(readme_audit.private_images(png, private=True), [])
+
         text = GOOD + "\n![Star history of o/demo](https://api.star-history.com/svg?repos=o/demo)\n\nStars over time.\n"
         _, findings = readme_audit.audit(repo(text), stars=0, forced="tool")
         self.assertIn("C1", rules(findings))
