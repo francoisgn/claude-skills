@@ -2,18 +2,23 @@
 /* Social preview: the banner's motif (library.js) + the extras a link preview needs. 1280×640, essentials ≥ 40 px from the edges, readable at 400×200. */
 html,body{margin:0;width:1280px;height:640px;overflow:hidden;background:#1a120d;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
 #c{position:absolute;inset:0}
-.t{position:absolute;left:72px;top:72px;width:700px;color:#f6ead9}
+.t{position:absolute;left:72px;top:48px;width:720px;color:#f6ead9}
 h1{margin:0;font:800 104px/1 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;letter-spacing:-3px;text-shadow:0 6px 28px #000d}
 h1 span{color:#d97757}
-p{margin:20px 0 0;font:600 36px/1.2 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#efe0cb;text-shadow:0 2px 14px #000}
-.chips{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px}
-.chips b{font:700 26px/1 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#1a120d;background:#e9b98f;border-radius:999px;padding:12px 22px;box-shadow:0 4px 14px #0009}
-.cmd{position:absolute;left:72px;bottom:56px;font:500 22px/1 ui-monospace,Menlo,Consolas,monospace;color:#e9d8c2;background:#0d0906d9;border:1px solid #5b3a22;border-radius:10px;padding:14px 18px}
+p{margin:14px 0 0;font:600 34px/1.2 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#efe0cb;text-shadow:0 2px 14px #000}
+ol{list-style:none;margin:22px 0 0;padding:0;font:600 28px/1.25 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#f6ead9;text-shadow:0 2px 12px #000}
+ol li{display:flex;align-items:center;gap:16px;margin-top:10px}
+ol li i{flex:none;width:44px;height:44px;border-radius:50%;background:#d97757;color:#1a120d;font:800 26px/44px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;text-align:center;font-style:normal;box-shadow:0 4px 14px #0009}
+ol code{font:600 26px/1 ui-monospace,Menlo,Consolas,monospace;color:#e9b98f}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.chips b{font:700 22px/1 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#1a120d;background:#e9b98f;border-radius:999px;padding:10px 18px;box-shadow:0 4px 14px #0009}
+.cmd{position:absolute;left:72px;bottom:44px;font:500 22px/1 ui-monospace,Menlo,Consolas,monospace;color:#e9d8c2;background:#0d0906d9;border:1px solid #5b3a22;border-radius:10px;padding:14px 18px}
 .cmd i{color:#d97757;font-style:normal}
 </style></head><body><canvas id="c" width="1280" height="640"></canvas>
 <div class="t"><h1>claude<span>-</span>skills</h1>
 <p>Reusable Claude Code skills,<br>one plugin per family.</p>
-<div class="chips"><b>App Store publishing</b><b>Repo bootstrap &amp; READMEs</b><b>Secrets &amp; repo hygiene</b></div></div>
+<ol><li><i>1</i>Add the marketplace</li><li><i>2</i>Install only the plugins you need</li><li><i>3</i>Call <code>/plugin:skill</code> in Claude Code</li></ol>
+<div class="chips"><b>Agent Skills spec</b><b>Trigger evals in CI</b><b>MIT</b></div></div>
 <div class="cmd"><i>$</i> claude plugin marketplace add francoisgn/claude-skills</div>
 <script src="library.js"></script>
 <script>drawLibrary(document.getElementById('c').getContext('2d'),{cx:1020,px:18,shade:{x:300,y:260,r:820},stack:false});</script>
