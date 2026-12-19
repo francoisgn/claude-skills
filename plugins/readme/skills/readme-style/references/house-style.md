@@ -5,7 +5,7 @@ from the operator's newest READMEs (Crédit Immo, HFR β, SoHo-agent-relay, gcp-
 2026-12-19 across 22 repositories.
 
 Contents: §1 profiles · §2 header · §3 badges · §4 sections · §5 visuals and text · §6 source map · §7 conditional
-blocks · §8 language.
+blocks · §8 language · §9 discoverability.
 
 ## 1. Profiles
 
@@ -189,3 +189,14 @@ The audit (rule C1) flags a star history below the threshold when `--stars` is g
   not a link: `English · Français`. Flags are not used (a flag is a country, not a language).
 - A translation states the date or commit it follows; the audit (L1) flags a translation older than the README by
   more than 30 days.
+
+## 9. Discoverability
+
+The README is half of what search and link previews read; the other half is the repository's own fields. Rules and
+how to choose the words: `/repo-bootstrap` §4b. The audit checks them with `--seo` (through `gh api`):
+
+- **D1** a description, at most 350 characters, keywords in the first 160 (a private repository: description only).
+- **D2** 5 to 15 topics on a public repository, at least one on a private one.
+- **D3** the website is a product, docs or store page, or none; never the repository itself (`…#readme`).
+- **D4** what `.github/repo-settings.json` declares is what GitHub shows; a difference means the settings job never
+  applied it (Belayline: the `REPO_ADMIN_TOKEN` secret is missing), the operator's to fix.

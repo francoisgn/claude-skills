@@ -132,6 +132,30 @@ class ReadmeAuditTest(unittest.TestCase):
         app.mkdir()
         self.assertEqual(readme_audit.profile_of(app, GOOD, None), "app")
 
+    def test_image_inside_an_html_comment_is_not_checked(self):
+        text = GOOD.replace("**TL;DR**", '<!--\n<img src="docs/assets/none.png" alt="later">\n-->\n\n**TL;DR**')
+        _, findings = readme_audit.audit(repo(text), stars=None, forced="tool")
+        self.assertNotIn("V1", rules(findings))
+
+    def test_seo_fields(self):
+        meta = {
+            "description": "Demo tool for people who need it.",
+            "topics": ["a", "b", "c", "d", "e"],
+            "homepage": "",
+            "html_url": "https://github.com/o/demo",
+            "private": False,
+        }
+        self.assertEqual(readme_audit.seo(meta, None), [])
+        self.assertIn("D1", rules(readme_audit.seo(dict(meta, description=""), None)))
+        self.assertIn("D1", rules(readme_audit.seo(dict(meta, description="x" * 351), None)))
+        self.assertIn("D2", rules(readme_audit.seo(dict(meta, topics=["a"]), None)))
+        self.assertIn("D3", rules(readme_audit.seo(dict(meta, homepage="https://github.com/o/demo#readme"), None)))
+        declared = {"repository": {"description": meta["description"]}, "topics": ["a", "b", "c", "d", "e", "f"]}
+        self.assertIn("D4", rules(readme_audit.seo(meta, declared)))
+        # a private repository needs a description and topics, not 5 of them
+        self.assertEqual(readme_audit.seo(dict(meta, private=True, topics=["a"]), None), [])
+        self.assertIn("D2", rules(readme_audit.seo(dict(meta, private=True, topics=[]), None)))
+
     def test_star_history_below_threshold(self):
         text = GOOD + "\n![Star history of o/demo](https://api.star-history.com/svg?repos=o/demo)\n\nStars over time.\n"
         _, findings = readme_audit.audit(repo(text), stars=0, forced="tool")

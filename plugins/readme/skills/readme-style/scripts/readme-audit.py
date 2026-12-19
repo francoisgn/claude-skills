@@ -4,11 +4,12 @@
 Usage:
   readme-audit.py REPO_DIR [REPO_DIR ...]   one repo: every finding; several: one drift table
   readme-audit.py --sitemap REPO_DIR        entries missing from / gone from the source map
-Options: --no-files (README without checkout), --stars N (star-history rule C1), --profile app|tool|lib|ops (else the README's
+Options: --seo (description, topics, website via gh api), --no-files (README without checkout), --stars N (star-history rule C1), --profile app|tool|lib|ops (else the README's
 <!-- readme:profile X --> marker, else guessed). Exit 1 when a 🔴 finding remains.
 """
 
 import argparse
+import json
 import re
 import struct
 import subprocess
@@ -71,6 +72,7 @@ def profile_of(repo: Path, text: str, forced: str | None) -> str:
 
 
 def images(text: str):
+    text = re.sub(r"<!--.*?-->", lambda m: " " * len(m.group(0)), text, flags=re.DOTALL)  # a commented slot is no image
     for m in IMG.finditer(text):
         tag = m.group(0)
         if m.group(1) is not None:
@@ -239,6 +241,53 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
     return prof, findings
 
 
+def seo(meta: dict, declared: dict | None):
+    """D rules (repo-bootstrap §4b): GitHub's description, topics and website, and the repo-settings.json drift."""
+    out = []
+    desc = (meta.get("description") or "").strip()
+    topics = meta.get("topics") or []
+    if not desc:
+        out.append((RED if not meta.get("private") else ORANGE, "D1", "no repository description"))
+    elif len(desc) > 350:
+        out.append((ORANGE, "D1", f"description of {len(desc)} characters (350 max, keywords in the first 160)"))
+    if meta.get("private"):
+        if not topics:
+            out.append((ORANGE, "D2", "no topics (the operator's own search)"))
+    elif not 5 <= len(topics) <= 15:
+        out.append((ORANGE, "D2", f"{len(topics)} topics, expected 5 to 15"))
+    home = (meta.get("homepage") or "").strip()
+    if home and home.split("#")[0].rstrip("/").lower() == (meta.get("html_url") or "").rstrip("/").lower():
+        out.append((ORANGE, "D3", "website is the repository itself: a product, docs or store page, or none"))
+    if declared:
+        want_desc = (declared.get("repository") or {}).get("description")
+        want_topics = declared.get("topics")
+        if want_desc is not None and want_desc.strip() != desc:
+            out.append((RED, "D4", "description differs from .github/repo-settings.json (not applied?)"))
+        if want_topics is not None and sorted(want_topics) != sorted(topics):
+            out.append((RED, "D4", "topics differ from .github/repo-settings.json (not applied?)"))
+        want_home = (declared.get("repository") or {}).get("homepage")
+        if want_home is not None and want_home.strip() != home:
+            out.append((RED, "D4", "website differs from .github/repo-settings.json (not applied?)"))
+    return out
+
+
+def github_meta(repo: Path) -> dict | None:
+    """The repository's GitHub fields through `gh api`, or None (no remote, no gh, no network)."""
+    url = subprocess.run(
+        ["git", "-C", str(repo), "remote", "get-url", "origin"], capture_output=True, text=True, check=False
+    ).stdout.strip()
+    m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(\.git)?$", url) or re.search(r"/git/([^/]+/[^/]+?)(\.git)?$", url)
+    if not m:
+        return None
+    try:
+        out = subprocess.run(
+            ["gh", "api", f"repos/{m.group(1)}"], capture_output=True, text=True, check=False, timeout=30
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return json.loads(out.stdout) if out.returncode == 0 else None
+
+
 def _commit_time(repo: Path, path: Path) -> int | None:
     out = subprocess.run(
         ["git", "-C", str(repo), "log", "-1", "--format=%ct", "--", path.name],
@@ -256,6 +305,7 @@ def main() -> int:
     parser.add_argument("--profile", choices=["app", "tool", "lib", "ops"])
     parser.add_argument("--sitemap", action="store_true")
     parser.add_argument("--no-files", action="store_true", help="skip the local image existence check")
+    parser.add_argument("--seo", action="store_true", help="D rules: description, topics, website through `gh api`")
     args = parser.parse_args()
 
     if args.sitemap:
@@ -270,13 +320,21 @@ def main() -> int:
         return 1 if any(diff) else 0
 
     results = [(repo.resolve(), *audit(repo, args.stars, args.profile, not args.no_files)) for repo in args.repos]
+    if args.seo:
+        for repo, _, findings in results:
+            meta = github_meta(repo)
+            if meta is None:
+                findings.append((ORANGE, "D0", "GitHub fields not read (no remote, gh or network): SEO not checked"))
+                continue
+            settings = repo / ".github/repo-settings.json"
+            findings += seo(meta, json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else None)
     if len(results) == 1:
         repo, prof, findings = results[0]
         print(f"{repo.name} (profile {prof}): {len(findings)} finding(s)")
         for level, rule, msg in findings:
             print(f"  {level} {rule:4} {msg}")
     else:
-        groups = ["H", "B", "S", "V", "M"]
+        groups = ["H", "B", "S", "V", "M", "D"]
         print("| Repository | Profile | 🔴 | 🟠 | " + " | ".join(groups) + " |")
         print("|---|---|---|---|" + "---|" * len(groups))
         for repo, prof, findings in results:

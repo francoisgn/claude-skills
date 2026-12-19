@@ -18,7 +18,9 @@ before writing; it is the source of truth. Ideas taken from other projects, and 
 
 1. **Audit first.** `python3 ${CLAUDE_PLUGIN_ROOT}/skills/readme-style/scripts/readme-audit.py <repo>` (several repos: one table, the drift
    view). It lists every gap with its rule id (H1…, S1…). Add `--stars N` (from
-   `gh api repos/OWNER/REPO --jq .stargazers_count`) so the star-history rule can be judged.
+   `gh api repos/OWNER/REPO --jq .stargazers_count`) so the star-history rule can be judged, and `--seo` for the
+   repository's description, topics and website (rules D1–D4, house-style §9; the rules themselves are
+   `/repo-bootstrap` §4b). A D4 means `.github/repo-settings.json` was never applied: say so in the report.
 2. **Pick the profile** (house-style §1): app, service/tool, library/harness, private/ops. The profile decides which
    header blocks and sections are expected; a private ops repo gets the short form, not a showcase.
 3. **Read the facts, never recall them.** Badges come from the manifests and workflows (versions, licence SPDX id,
