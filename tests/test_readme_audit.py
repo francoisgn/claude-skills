@@ -30,6 +30,22 @@ GOOD = """<p align="center">
 
 **TL;DR**: a demo.
 
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/functional-dark.svg">
+  <img alt="How Demo works: a user asks, the tool answers" src="docs/diagrams/functional.svg">
+</picture>
+
+A user asks; the tool answers.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.svg">
+  <img alt="Demo is made of one CLI over one library" src="docs/diagrams/architecture.svg">
+</picture>
+
+One CLI over one library.
+
 ## Quick start
 
 Run it.
@@ -62,6 +78,12 @@ def repo(readme: str, entries=("docs", "src")) -> Path:
     (root / "docs/assets").mkdir(parents=True, exist_ok=True)
     (root / "docs/assets/header.png").write_bytes(b"")
     (root / "docs/assets/social-preview.png").write_bytes(png(1280, 640))
+    (root / "docs/diagrams").mkdir()
+    (root / "docs/diagrams/gen.py").write_text("")
+    for name in ("functional", "architecture"):
+        (root / f"docs/diagrams/{name}.excalidraw").write_text("{}")
+        for suffix in ("", "-dark"):
+            (root / f"docs/diagrams/{name}{suffix}.svg").write_text("<svg><!-- svg-source:excalidraw --></svg>")
     return root
 
 
@@ -102,6 +124,18 @@ class ReadmeAuditTest(unittest.TestCase):
         (root / ".github/FUNDING.yml").write_text("github: demo\n")
         _, findings = readme_audit.audit(root, stars=None, forced="tool")
         self.assertNotIn("H6", rules(findings))
+
+    def test_both_diagrams_with_versioned_sources(self):
+        root = repo(GOOD.replace("docs/diagrams/functional", "docs/diagrams/flow"))
+        self.assertIn("D1", rules(readme_audit.audit(root, stars=None, forced="tool")[1]))
+        root = repo(GOOD)
+        (root / "docs/diagrams/architecture.excalidraw").unlink()
+        self.assertIn("D3", rules(readme_audit.audit(root, stars=None, forced="tool")[1]))
+        root = repo(GOOD)
+        (root / "docs/diagrams/functional.svg").write_text("<svg>drawn by hand</svg>")
+        self.assertIn("D3", rules(readme_audit.audit(root, stars=None, forced="tool")[1]))
+        _, findings = readme_audit.audit(repo(GOOD), stars=None, forced="private")
+        self.assertNotIn("D1", rules(findings))
 
     def test_title_first_and_bare_badges_are_flagged(self):
         text = "# Demo\n\n![CI](https://img.shields.io/badge/ci-ok-green)\n\n" + GOOD.split("**TL;DR**", 1)[1]
