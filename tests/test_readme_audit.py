@@ -168,12 +168,66 @@ class ReadmeAuditTest(unittest.TestCase):
         self.assertEqual(readme_audit.private_images(text, private=False), [])
         png = '<img src="docs/diagrams/a.png" alt="A diagram"> <img src="https://img.shields.io/badge/CI-x-blue" alt="CI">'
         self.assertEqual(readme_audit.private_images(png, private=True), [])
+        # dark source, GitHub's theme fragment, the raw host; not a shields URL that only links to github.com
+        more = (
+            '<picture><source media="(prefers-color-scheme: dark)" srcset="docs/d-dark.svg">'
+            '<img src="docs/d.png" alt="d"></picture>\n![d](docs/e.svg#gh-dark-mode-only)\n'
+            '<img src="https://raw.githubusercontent.com/o/demo/main/f.svg" alt="f">\n'
+            '<img src="https://img.shields.io/badge/x-y-blue.svg?link=https://github.com/o/demo" alt="x">'
+        )
+        flagged = [m for _, _, m in readme_audit.private_images(more, private=True)]
+        self.assertEqual(len(flagged), 3, flagged)
 
+    def test_star_history_below_threshold(self):
         text = GOOD + "\n![Star history of o/demo](https://api.star-history.com/svg?repos=o/demo)\n\nStars over time.\n"
         _, findings = readme_audit.audit(repo(text), stars=0, forced="tool")
         self.assertIn("C1", rules(findings))
         _, findings = readme_audit.audit(repo(text), stars=500, forced="tool")
         self.assertNotIn("C1", rules(findings))
+
+    def test_seo_declared_settings_drift(self):
+        meta = {
+            "description": "Demo.",
+            "topics": ["a", "b", "c", "d", "e"],
+            "homepage": "https://example.com/",
+            "html_url": "https://github.com/o/demo",
+            "private": False,
+        }
+        same = {
+            "repository": {"description": "Demo.", "homepage": "https://example.com"},
+            "topics": ["e", "d", "c", "b", "a", "a"],
+        }  # order, duplicates and a trailing slash do not count
+        self.assertEqual(readme_audit.seo(meta, same), [])
+        for declared in (
+            {"repository": {"description": "Other."}},
+            {"repository": {"homepage": "https://x.test"}},
+            {"topics": ["a", "b", "c", "d", "z"]},
+        ):
+            self.assertIn("D4", rules(readme_audit.seo(meta, declared)), declared)
+        self.assertEqual(readme_audit.seo(dict(meta, private=True, description=""), None)[0][0], readme_audit.ORANGE)
+        # malformed values are reported, never raised
+        self.assertIn("D4", rules(readme_audit.seo(meta, {"repository": {"description": 3}, "topics": "a"})))
+        self.assertIn("D0", rules(readme_audit.seo({"description": 3, "topics": None}, None)))
+        self.assertIn("D0", rules(readme_audit.seo([], None)))
+
+    def test_github_slug_of_a_remote(self):
+        slug = readme_audit.github_slug
+        self.assertEqual(slug("https://github.com/o/r.git"), "o/r")
+        self.assertEqual(slug("git@github.com:o/r.git"), "o/r")
+        self.assertEqual(slug("http://local_proxy@127.0.0.1:41437/git/o/r"), "o/r")
+        self.assertIsNone(slug("https://gitlab.com/git/o/r"))
+        self.assertIsNone(slug("/srv/git/o/r"))
+
+    def test_malformed_repo_settings_is_a_finding(self):
+        root = repo(GOOD)
+        (root / ".github").mkdir()
+        (root / ".github/repo-settings.json").write_text("{not json")
+        meta = {"description": "Demo.", "topics": list("abcde"), "html_url": "https://github.com/o/demo"}
+        self.assertIn("D4", rules(readme_audit.seo_findings(root, meta)))
+
+    def test_multiline_comment_in_the_sitemap_is_not_an_entry(self):
+        text = GOOD.replace("```text\nREADME.md", "<!-- one line\nper entry -->\n```text\nREADME.md")
+        self.assertEqual(readme_audit.sitemap_diff(repo(text), text), ([], []))
 
     def test_synonym_section_names(self):
         text = GOOD.replace("## Quick start", "## Getting started")

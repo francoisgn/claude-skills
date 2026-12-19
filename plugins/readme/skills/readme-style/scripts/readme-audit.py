@@ -90,7 +90,8 @@ def sitemap_diff(repo: Path, text: str):
     block = SITEMAP.search(text)
     if not block:
         return None
-    listed = {re.split(r"\s+[—-]\s+", line.strip())[0].rstrip("/") for line in block.group(1).splitlines()}
+    body = re.sub(r"<!--.*?-->", "", block.group(1), flags=re.DOTALL)
+    listed = {re.split(r"\s+[—-]\s+", line.strip())[0].rstrip("/") for line in body.splitlines()}
     listed = {e for e in listed if e and not e.startswith(("```", "<!--"))}
     present = {p.name for p in repo.iterdir() if p.name not in IGNORED_ENTRIES}
     expected = {name for name in present if not name.startswith(".")}
@@ -241,11 +242,23 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
     return prof, findings
 
 
-def seo(meta: dict, declared: dict | None):
-    """D rules (repo-bootstrap §4b): GitHub's description, topics and website, and the repo-settings.json drift."""
+def _text(value) -> str | None:
+    return value.strip() if isinstance(value, str) else None
+
+
+def _url(value: str) -> str:
+    return value.rstrip("/").lower()
+
+
+def seo(meta, declared):
+    """D rules (repo-bootstrap §4b): GitHub's description, topics and website, and the repo-settings.json drift.
+    Malformed values are findings (D0 for GitHub's answer, D4 for the declared file), never exceptions."""
+    if not isinstance(meta, dict):
+        return [(ORANGE, "D0", "GitHub answer is not a repository object: SEO not checked")]
+    desc, topics = _text(meta.get("description") or ""), meta.get("topics") or []
+    if desc is None or not isinstance(topics, list) or not all(isinstance(t, str) for t in topics):
+        return [(ORANGE, "D0", "GitHub answer has an unexpected description or topics: SEO not checked")]
     out = []
-    desc = (meta.get("description") or "").strip()
-    topics = meta.get("topics") or []
     if not desc:
         out.append((RED if not meta.get("private") else ORANGE, "D1", "no repository description"))
     elif len(desc) > 350:
@@ -255,20 +268,41 @@ def seo(meta: dict, declared: dict | None):
             out.append((ORANGE, "D2", "no topics (the operator's own search)"))
     elif not 5 <= len(topics) <= 15:
         out.append((ORANGE, "D2", f"{len(topics)} topics, expected 5 to 15"))
-    home = (meta.get("homepage") or "").strip()
-    if home and home.split("#")[0].rstrip("/").lower() == (meta.get("html_url") or "").rstrip("/").lower():
+    home = _text(meta.get("homepage") or "") or ""
+    if home and _url(home.split("#")[0]) == _url(meta.get("html_url") or ""):
         out.append((ORANGE, "D3", "website is the repository itself: a product, docs or store page, or none"))
-    if declared:
-        want_desc = (declared.get("repository") or {}).get("description")
-        want_topics = declared.get("topics")
-        if want_desc is not None and want_desc.strip() != desc:
-            out.append((RED, "D4", "description differs from .github/repo-settings.json (not applied?)"))
-        if want_topics is not None and sorted(want_topics) != sorted(topics):
+    if declared is None:
+        return out
+    if not isinstance(declared, dict) or not isinstance(declared.get("repository") or {}, dict):
+        return out + [(RED, "D4", ".github/repo-settings.json is not an object with a `repository` object")]
+    repo_fields = declared.get("repository") or {}
+    want_desc, want_home, want_topics = (
+        repo_fields.get("description"),
+        repo_fields.get("homepage"),
+        declared.get("topics"),
+    )
+    if want_desc is not None and _text(want_desc) != desc:
+        out.append((RED, "D4", "description differs from .github/repo-settings.json (not applied?)"))
+    if want_topics is not None:
+        if not isinstance(want_topics, list) or not all(isinstance(t, str) for t in want_topics):
+            out.append((RED, "D4", "topics of .github/repo-settings.json are not a list of strings"))
+        elif set(want_topics) != set(topics):  # as repo-settings.py compares them
             out.append((RED, "D4", "topics differ from .github/repo-settings.json (not applied?)"))
-        want_home = (declared.get("repository") or {}).get("homepage")
-        if want_home is not None and want_home.strip() != home:
-            out.append((RED, "D4", "website differs from .github/repo-settings.json (not applied?)"))
+    if want_home is not None and (_text(want_home) is None or _url(_text(want_home)) != _url(home)):
+        out.append((RED, "D4", "website differs from .github/repo-settings.json (not applied?)"))
     return out
+
+
+def seo_findings(repo: Path, meta) -> list:
+    """D rules for one repository, reading its .github/repo-settings.json (a malformed file is a D4)."""
+    settings = repo / ".github/repo-settings.json"
+    declared = None
+    if settings.exists():
+        try:
+            declared = json.loads(settings.read_text(encoding="utf-8"))
+        except (ValueError, OSError) as err:
+            return seo(meta, None) + [(RED, "D4", f".github/repo-settings.json unreadable: {err}")]
+    return seo(meta, declared)
 
 
 def private_images(text: str, private: bool):
@@ -276,9 +310,17 @@ def private_images(text: str, private: bool):
     if not private:
         return []
     out = []
-    for _, src, _ in images(text):
-        local = not src.startswith(("http://", "https://"))
-        if src.split("?")[0].lower().endswith(".svg") and (local or "github.com/" in src):
+    stripped = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    sources = [src for _, src, _ in images(text)]
+    sources += [
+        s.split()[0] for m in re.finditer(r'srcset="([^"]+)"', stripped) for s in m.group(1).split(",") if s.strip()
+    ]
+    for src in sources:
+        path = re.split(r"[?#]", src)[0]
+        host = re.match(r"https?://([^/]+)/", path)
+        local = host is None
+        github = host is not None and host.group(1).lower() in ("github.com", "raw.githubusercontent.com")
+        if path.lower().endswith(".svg") and (local or github):
             what = "workflow badge" if "/actions/workflows/" in src else "SVG image"
             out.append(
                 (
@@ -290,21 +332,32 @@ def private_images(text: str, private: bool):
     return out
 
 
+def github_slug(url: str) -> str | None:
+    """owner/name of a GitHub remote: https, ssh, or the local git proxy of a cloud session (http://…@127.0.0.1:port/git/o/r)."""
+    m = re.match(
+        r"(?:https?://(?:[^@/]+@)?github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$", url
+    ) or re.match(r"https?://(?:[^@/]+@)?(?:127\.0\.0\.1|localhost)(?::\d+)?/git/([^/]+/[^/]+?)(?:\.git)?/?$", url)
+    return m.group(1) if m else None
+
+
 def github_meta(repo: Path) -> dict | None:
     """The repository's GitHub fields through `gh api`, or None (no remote, no gh, no network)."""
     url = subprocess.run(
         ["git", "-C", str(repo), "remote", "get-url", "origin"], capture_output=True, text=True, check=False
     ).stdout.strip()
-    m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(\.git)?$", url) or re.search(r"/git/([^/]+/[^/]+?)(\.git)?$", url)
-    if not m:
+    slug = github_slug(url)
+    if not slug:
         return None
     try:
-        out = subprocess.run(
-            ["gh", "api", f"repos/{m.group(1)}"], capture_output=True, text=True, check=False, timeout=30
-        )
+        out = subprocess.run(["gh", "api", f"repos/{slug}"], capture_output=True, text=True, check=False, timeout=30)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return json.loads(out.stdout) if out.returncode == 0 else None
+    if out.returncode != 0:
+        return None
+    try:
+        return json.loads(out.stdout)
+    except ValueError:
+        return None
 
 
 def _commit_time(repo: Path, path: Path) -> int | None:
@@ -345,10 +398,9 @@ def main() -> int:
             if meta is None:
                 findings.append((ORANGE, "D0", "GitHub fields not read (no remote, gh or network): SEO not checked"))
                 continue
-            settings = repo / ".github/repo-settings.json"
-            findings += seo(meta, json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else None)
+            findings += seo_findings(repo, meta)
             readme = readme_of(repo)
-            if readme is not None:
+            if readme is not None and isinstance(meta, dict):
                 findings += private_images(
                     readme.read_text(encoding="utf-8", errors="replace"), bool(meta.get("private"))
                 )
@@ -358,7 +410,7 @@ def main() -> int:
         for level, rule, msg in findings:
             print(f"  {level} {rule:4} {msg}")
     else:
-        groups = ["H", "B", "S", "V", "M", "D"]
+        groups = ["H", "B", "S", "V", "M", "D", "R", "C", "L"]
         print("| Repository | Profile | 🔴 | 🟠 | " + " | ".join(groups) + " |")
         print("|---|---|---|---|" + "---|" * len(groups))
         for repo, prof, findings in results:
