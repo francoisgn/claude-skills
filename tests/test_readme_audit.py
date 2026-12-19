@@ -120,6 +120,18 @@ class ReadmeAuditTest(unittest.TestCase):
         (root / ".claude-plugin").mkdir()
         self.assertEqual(readme_audit.sitemap_diff(root, text), ([], []))
 
+    def test_comment_inside_the_sitemap_is_not_an_entry(self):
+        text = GOOD.replace("```text\nREADME.md", "<!-- one line per top-level entry -->\n```text\nREADME.md")
+        self.assertEqual(readme_audit.sitemap_diff(repo(text), text), ([], []))
+
+    def test_backend_repository_is_not_guessed_as_an_app(self):
+        root = Path(tempfile.mkdtemp()) / "ios-app_demo_backend"
+        root.mkdir()
+        self.assertNotEqual(readme_audit.profile_of(root, GOOD, None), "app")
+        app = Path(tempfile.mkdtemp()) / "ios-app_demo"
+        app.mkdir()
+        self.assertEqual(readme_audit.profile_of(app, GOOD, None), "app")
+
     def test_star_history_below_threshold(self):
         text = GOOD + "\n![Star history of o/demo](https://api.star-history.com/svg?repos=o/demo)\n\nStars over time.\n"
         _, findings = readme_audit.audit(repo(text), stars=0, forced="tool")

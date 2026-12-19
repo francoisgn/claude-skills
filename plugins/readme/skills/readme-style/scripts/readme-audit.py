@@ -63,7 +63,8 @@ def profile_of(repo: Path, text: str, forced: str | None) -> str:
     marker = re.search(r"<!-- readme:profile (\w+) -->", text)
     if marker:
         return marker.group(1)
-    if repo.name.startswith("ios-app") or list(repo.glob("*.xcodeproj")):
+    # a backend of an app (ios-app_x_backend) is a service, not an app
+    if list(repo.glob("*.xcodeproj")) or (repo.name.startswith("ios-app") and "backend" not in repo.name.lower()):
         return "app"
     has_badges = "shields.io" in text or "badge.svg" in text
     return "tool" if has_badges or len(text.splitlines()) > 80 else "ops"
@@ -88,7 +89,7 @@ def sitemap_diff(repo: Path, text: str):
     if not block:
         return None
     listed = {re.split(r"\s+[—-]\s+", line.strip())[0].rstrip("/") for line in block.group(1).splitlines()}
-    listed = {e for e in listed if e and not e.startswith("```")}
+    listed = {e for e in listed if e and not e.startswith(("```", "<!--"))}
     present = {p.name for p in repo.iterdir() if p.name not in IGNORED_ENTRIES}
     expected = {name for name in present if not name.startswith(".")}
     return sorted(expected - listed), sorted(listed - present)
