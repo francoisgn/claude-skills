@@ -103,6 +103,35 @@ class ReadmeAuditTest(unittest.TestCase):
         _, findings = readme_audit.audit(root, stars=None, forced="tool")
         self.assertNotIn("H6", rules(findings))
 
+    def test_licence_line_is_the_link_not_a_word_in_the_tagline(self):
+        lic = '<p align="center"><sub>license <a href="LICENSE">MIT</a></sub></p>'
+        tagline = "<strong>Does one thing well, for people who need it.</strong>"
+        about_licences = "<strong>Manages software licenses for a team.</strong>"
+        _, findings = readme_audit.audit(repo(GOOD.replace(tagline, about_licences)), stars=None, forced="tool")
+        self.assertEqual(findings, [])
+        no_line = GOOD.replace(tagline, about_licences).replace(lic + "\n", "")
+        _, findings = readme_audit.audit(repo(no_line), stars=None, forced="tool")
+        self.assertIn("H4", rules(findings))
+        badge = '<p align="center">\n  <a href="https://buymeacoffee.com/demo"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00"></a>\n</p>\n'
+        good = (
+            GOOD.replace(tagline, about_licences).replace(lic, badge + "\n" + lic).rstrip("\n")
+            + "\n\n## Support\n\n"
+            + badge
+        )
+        root = repo(good)
+        (root / ".github").mkdir()
+        (root / ".github/FUNDING.yml").write_text("buy_me_a_coffee: demo\n")
+        _, findings = readme_audit.audit(root, stars=None, forced="tool")
+        self.assertNotIn("H6", rules(findings))
+
+    def test_french_contributing_heading_counts(self):
+        _, findings = readme_audit.audit(
+            repo(GOOD.replace("## Contributing", "## Contribuer")), stars=None, forced="tool"
+        )
+        self.assertNotIn("S9", rules(findings))
+        _, findings = readme_audit.audit(repo(GOOD.replace("## Contributing", "## Notes")), stars=None, forced="tool")
+        self.assertIn("S9", rules(findings))
+
     def test_title_first_and_bare_badges_are_flagged(self):
         text = "# Demo\n\n![CI](https://img.shields.io/badge/ci-ok-green)\n\n" + GOOD.split("**TL;DR**", 1)[1]
         _, findings = readme_audit.audit(repo(text), stars=None, forced="tool")

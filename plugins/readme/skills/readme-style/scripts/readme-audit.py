@@ -110,12 +110,17 @@ def coffee_handle(repo):
     return m.group(1) if m else None
 
 
+# The licence line: a link to the LICENSE file or a licence badge, not any word that starts with "licen"
+# (a tagline about software licences is not the licence line).
+LICENCE_LINE = re.compile(r'href="[^"]*LICEN[CS]E|\]\([^)]*LICEN[CS]E|badge/licen[cs]e', re.IGNORECASE)
+
+
 def coffee(header, text, h2, handle, add):
     """H6: the coffee badge alone, centered, above the languages/licence line, and again in a last Support section."""
     link = COFFEE_LINK + handle
     blocks = re.findall(r'<p align="center">(?:(?!</p>).)*</p>', header, re.DOTALL)
     top = next((i for i, b in enumerate(blocks) if link in b), None)
-    lic = next((i for i, b in enumerate(blocks) if re.search(r"licen[cs]e", b, re.IGNORECASE)), None)
+    lic = next((i for i, b in enumerate(blocks) if LICENCE_LINE.search(b)), None)
     if top is None:
         add(ORANGE, "H6", f"no coffee badge (https://{link}) in the header")
     elif lic is None or top != lic - 1 or len(re.findall(r"<img", blocks[top])) != 1:
@@ -173,7 +178,7 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
             add(ORANGE, "H2", "title is not a centered <h1>")
         if not re.search(r"<strong>|<b>|^\*\*[^*]+\*\*", header, re.MULTILINE):
             add(ORANGE, "H3", "no tagline in bold before the first section")
-        if not re.search(r"licen[cs]e", header, re.IGNORECASE):
+        if not LICENCE_LINE.search(header):
             add(RED, "H4", "license not shown in the header")
         if list(repo.glob("README.*.md")) and not re.search(r"English|Français|Deutsch|Español", header):
             add(ORANGE, "H4", "translations exist but no language line in the header")
@@ -195,7 +200,7 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
             add(ORANGE, "B1", "app profile: badges belong in the BUILD & SECURITY / STACK / PROJECT table")
         if not any(re.search(r"quick ?start|démarrage rapide|getting started|démarrer", h, re.IGNORECASE) for h in h2):
             add(RED, "S4", "no Quick start section")
-        if not any(re.search(r"contribut", h, re.IGNORECASE) for h in h2):
+        if not any(re.search(r"contribu", h, re.IGNORECASE) for h in h2):
             add(ORANGE, "S9", "no Contributing section")
         if not any(re.search(r"^licen[cs]e", h, re.IGNORECASE) for h in h2):
             add(ORANGE, "S10", "no License section")
