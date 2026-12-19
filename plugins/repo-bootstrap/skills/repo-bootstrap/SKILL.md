@@ -54,7 +54,8 @@ gitleaks over the full history, actions pinned by full SHA with the tag in a com
 ```sh
 python3 "$P/tools/bootstrap.py" --target . --name <name> --owner <owner> --branch <branch> \
   --tagline "…" --promise "…" --kicker "…" --item "…" --item "…" --item "…" --item "…" \
-  --command "…" --command-ok "…" --description "…" --topic … (5 to 15) [--homepage https://…] [--accent "#rrggbb"] [--license Apache-2.0] [--status "…"] --dry-run
+  --command "…" --command-ok "…" --description "…" --topic … (5 to 15) [--homepage https://…] [--accent "#rrggbb"] [--license Apache-2.0] [--status "…"] \\
+  [--ai-review subscription|api|wif --review-author <login>] --dry-run
 ```
 
 Read the dry run (`write` / `skip`), then run it without `--dry-run`. It writes:
@@ -105,25 +106,23 @@ Without Belayline (no `harness.yml` to apply the settings), give the operator th
 `gh api -X PATCH repos/<o>/<r> -f description=… -f homepage=…` and
 `gh api -X PUT repos/<o>/<r>/topics --input <(jq -n '{names: […]}')`.
 
-## 4c. Review services (opt-in, the operator's own credentials)
+## 4c. Review services (opt-in, the owner's own credential)
 
-Nothing here is on by default. Ask the operator which review the repository gets, then wire only that. Each
-credential belongs to the repository's owner: never reuse another project's secret, never put one in a template,
-and a fork PR never gets one (the Belayline workflows run on `pull_request`, never `pull_request_target`).
+Nothing here is on by default: ask which review the repository gets. How-to, credential table and threat model:
+[references/ai-review.md](references/ai-review.md).
 
-| Need | Choice | Who pays |
-|---|---|---|
-| Line-by-line review, public repository | CodeRabbit free (`.coderabbit.yaml` comes with the harness) | nobody |
-| Public repository under 10 stars | CodeRabbit plus a `@coderabbitai review` request per ready PR (Belayline #251, or the operator by hand) | nobody |
-| Private repository (CodeRabbit free = summary only), or a second reviewer | Belayline `ai-review` job with `CLAUDE_CODE_OAUTH_TOKEN` | the owner's subscription quota |
-| The owner has API credit that covers Claude Code | Belayline `ai-review` job with `ANTHROPIC_API_KEY` or keyless WIF | the owner's API credit |
+| Repository | Review |
+|---|---|
+| public, 10 stars or more | CodeRabbit free (`.coderabbit.yaml` comes with the harness) |
+| public under 10 stars (CodeRabbit only on request), or private (CodeRabbit free = summary only) | AI review, alone or with CodeRabbit |
 
-When the `ai-review` job is switched on (uncomment it in `.github/workflows/harness.yml`):
+AI review: add `--ai-review subscription|api|wif` to the §3 command, plus one `--review-author <login>` per author
+whose PRs the owner pays for (default: the owner; add the project's agent account). It writes
+`.github/workflows/ai-review.yml`, a caller of Belayline's reusable review pinned by commit, that reads the secret
+or variables by name only. If the harness's `harness.yml` has a `review` job, keep it commented (one review, not two).
 
-- limit it to the PRs the owner pays for: the `authors` input with the owner's login and the project's agent
-  account, when the harness version has it (Belayline #301); otherwise say in the report that any same-repository
-  PR spends the owner's quota;
-- leave the secret to the operator (§5): the agent never creates, reads or prints it.
+The credential is the owner's, set in this repository by the owner (§5). The agent never creates, reads or prints
+it, and never copies one from another repository.
 
 ## 5. Check and deliver
 
@@ -139,7 +138,7 @@ problem / change / tests, `Docs:`). Operator actions to list in the report, neve
 - 🟠 upload `docs/assets/social-preview.png` (Settings → General → Social preview);
 - 🟠 description, topics, website: applied at merge by Belayline (check the `settings` job), by hand otherwise (§4b);
   labels sync if the harness workflow does not do it;
-- 🟠 review services chosen in §4c: install the CodeRabbit app on the repository; for the `ai-review` job, install
-  the Claude GitHub App and set the secret, stored with `/secrets:secret-store`
-  (`claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`; or `ANTHROPIC_API_KEY`; or the WIF variables);
+- 🟠 review services chosen in §4c: install CodeRabbit; for the AI review, the Claude GitHub App and the
+  credential in this repository (`claude setup-token` then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`, or the API key,
+  or the WIF variables), steps in [references/ai-review.md](references/ai-review.md);
 - 🟠 branch protection / ruleset of the integration branch; merge of the PR.

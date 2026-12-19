@@ -143,6 +143,45 @@ class Bootstrap(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertNotEqual(self.run_tool(d, "--accent", 'red"/><script>'), 0)
 
+    def test_no_ai_review_without_the_flag(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_tool(d), 0)
+            self.assertFalse((pathlib.Path(d) / ".github/workflows/ai-review.yml").exists())
+            self.assertNotEqual(self.run_tool(d, "--review-author", "someone"), 0)
+
+    def test_ai_review_modes_name_credentials_never_values(self):
+        expect = {
+            "subscription": "secrets.CLAUDE_CODE_OAUTH_TOKEN",
+            "api": "secrets.ANTHROPIC_API_KEY",
+            "wif": "vars.ANTHROPIC_FEDERATION_RULE_ID",
+        }
+        for mode, ref in expect.items():
+            with tempfile.TemporaryDirectory() as d:
+                self.assertEqual(self.run_tool(d, "--ai-review", mode), 0)
+                text = (pathlib.Path(d) / ".github/workflows/ai-review.yml").read_text()
+                self.assertIn(ref, text)
+                self.assertNotRegex(text, r"\{\{[A-Z_]+\}\}")
+                code = "\n".join(x for x in text.splitlines() if not x.lstrip().startswith("#"))
+                self.assertNotIn("pull_request_target", code)
+                self.assertRegex(text, r"ai-review\.yml@[0-9a-f]{40} # v")
+                if mode == "wif":
+                    self.assertNotIn("secrets:", text)
+
+    def test_ai_review_only_for_listed_authors(self):
+        with tempfile.TemporaryDirectory() as d:
+            owner = ARGS[ARGS.index("--owner") + 1]
+            self.assertEqual(self.run_tool(d, "--ai-review", "subscription"), 0)
+            text = (pathlib.Path(d) / ".github/workflows/ai-review.yml").read_text()
+            self.assertIn(f"fromJSON('[\"{owner}\"]')", text)
+            self.assertIn("head.repo.full_name == github.repository", text)
+        with tempfile.TemporaryDirectory() as d:
+            args = ("--ai-review", "api", "--review-author", "alice", "--review-author", "agent-bot[bot]")
+            self.assertEqual(self.run_tool(d, *args), 0)
+            text = (pathlib.Path(d) / ".github/workflows/ai-review.yml").read_text()
+            self.assertIn('fromJSON(\'["agent-bot[bot]", "alice"]\')', text)
+        with tempfile.TemporaryDirectory() as d:
+            self.assertNotEqual(self.run_tool(d, "--ai-review", "api", "--review-author", "x'); evil"), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
