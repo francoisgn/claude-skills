@@ -193,7 +193,7 @@ Progress on **2026-12-15**. One sentence on the phases; how a step's progress is
   phase without lots). Lots done = `N of M`, or `—`.
 - **P4** the legend line, then what is left of the current step, with issue links.
 - **P5** read from the tracker, never typed from memory: Belayline's `readme-progress.py` writes the block between its
-  `harness:` markers (bar format: Belayline issue); until it does, a script or the agent counts the issues and the
+  `harness:` markers (bar format: Belayline #302); until it does, a script or the agent counts the issues and the
   date says when.
 
 ## 6. Source map
