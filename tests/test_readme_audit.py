@@ -79,6 +79,30 @@ class ReadmeAuditTest(unittest.TestCase):
         _, findings = readme_audit.audit(repo(GOOD), stars=None, forced="tool")
         self.assertEqual(findings, [])
 
+    def test_coffee_badge_top_above_licence_line_and_support_last(self):
+        badge = (
+            '<p align="center">\n  <a href="https://buymeacoffee.com/demo"><img alt="Buy me a coffee" '
+            'src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00"></a>\n</p>\n'
+        )
+        lic = '<p align="center"><sub>license <a href="LICENSE">MIT</a></sub></p>'
+        self.assertIn(lic, GOOD)
+        root = repo(GOOD)
+        (root / ".github").mkdir()
+        (root / ".github/FUNDING.yml").write_text("buy_me_a_coffee: demo\n")
+        _, findings = readme_audit.audit(root, stars=None, forced="tool")
+        self.assertEqual(len([r for _, r, _ in findings if r == "H6"]), 2)  # none at the top, no Support
+        good = GOOD.replace(lic, badge + "\n" + lic).rstrip("\n") + "\n\n## Support\n\n" + badge
+        (root / "README.md").write_text(good)
+        _, findings = readme_audit.audit(root, stars=None, forced="tool")
+        self.assertEqual([f for f in findings if f[1] == "H6"], [])
+        below = GOOD.replace(lic, lic + "\n\n" + badge).rstrip("\n") + "\n\n## Support\n\n" + badge
+        (root / "README.md").write_text(below)
+        _, findings = readme_audit.audit(root, stars=None, forced="tool")
+        self.assertIn("H6", rules(findings))
+        (root / ".github/FUNDING.yml").write_text("github: demo\n")
+        _, findings = readme_audit.audit(root, stars=None, forced="tool")
+        self.assertNotIn("H6", rules(findings))
+
     def test_title_first_and_bare_badges_are_flagged(self):
         text = "# Demo\n\n![CI](https://img.shields.io/badge/ci-ok-green)\n\n" + GOOD.split("**TL;DR**", 1)[1]
         _, findings = readme_audit.audit(repo(text), stars=None, forced="tool")

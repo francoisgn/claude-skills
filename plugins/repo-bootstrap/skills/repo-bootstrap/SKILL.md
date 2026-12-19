@@ -21,6 +21,7 @@ values filled in, never overwriting a file that exists.
 | kicker (status dot text) | short, two words with ` · ` | `inbox · guarded` |
 | four items: TL;DR, banner lines, preview menu | the brief | the four things that matter, worst risk last; stable promises, never an inventory that changes (house style SP5) |
 | command and its `ok` line | the product's own first command | `demo-tool check` / `3 checks passed` |
+| Buy Me a Coffee handle (shared repositories) | the operator; `.github/FUNDING.yml` if present | `francoisgn` → `--coffee`: `FUNDING.yml` and the badge top and bottom (house style H6) |
 | accent colour of the mascot | operator, default Claude orange `#d97757` | |
 | description (SEO) | the brief: one sentence, what it does and for whom, main keywords in the first 160 characters, 350 max | `Gmail toolkit for AI agents: read, label and draft, never send.` |
 | topics (SEO) | 5 to 15 terms people search for: domain, technology, use; prefer topics already in wide use (§4b) | `gmail`, `ai-agents`, `mcp`, `python` |
@@ -54,7 +55,7 @@ gitleaks over the full history, actions pinned by full SHA with the tag in a com
 ```sh
 python3 "$P/tools/bootstrap.py" --target . --name <name> --owner <owner> --branch <branch> \
   --tagline "…" --promise "…" --kicker "…" --item "…" --item "…" --item "…" --item "…" \
-  --command "…" --command-ok "…" --description "…" --topic … (5 to 15) [--homepage https://…] [--accent "#rrggbb"] [--license Apache-2.0] [--status "…"] \\
+  --command "…" --command-ok "…" --description "…" --topic … (5 to 15) [--homepage https://…] [--accent "#rrggbb"] [--license Apache-2.0] [--status "…"] [--coffee <handle>] \
   [--ai-review subscription|api|wif --review-author <login>] --dry-run
 ```
 
