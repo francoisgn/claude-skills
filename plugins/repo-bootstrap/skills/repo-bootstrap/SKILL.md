@@ -1,6 +1,6 @@
 ---
 name: repo-bootstrap
-description: Bootstrap one of the operator's repositories the house way — Belayline harness, README to the standard (centred header image, badges, status line, RAG TL;DR, Excalidraw architecture diagram light and dark in Excalifont, progress block, quick start, development, contributing), hand-written header banner and GitHub social preview rendered with headless Chrome, discoverability (description, topics, website, SEO checklist), area labels, first checks. Use for "bootstrap ce repo", "nouveau repo", "mets le repo au standard", "header et social preview", "description et topics", "SEO du repo", "/repo-bootstrap". Not for updating the harness of a repository that already has it (that is /harness-update).
+description: Bootstrap one of the operator's repositories the house way — Belayline harness, README to the standard (centred header image, badges, status line, RAG TL;DR, Excalidraw architecture diagram light and dark in Excalifont, progress block, quick start, development, contributing), hand-written header banner and GitHub social preview rendered with headless Chrome, discoverability (description, topics, website, SEO checklist), review services (CodeRabbit, opt-in AI review on the owner's own credentials), area labels, first checks. Use for "bootstrap ce repo", "nouveau repo", "mets le repo au standard", "header et social preview", "description et topics", "SEO du repo", "ajoute CodeRabbit ou l'AI review au repo", "/repo-bootstrap". Not for updating the harness of a repository that already has it (that is /harness-update).
 ---
 
 # /repo-bootstrap
@@ -105,6 +105,26 @@ Without Belayline (no `harness.yml` to apply the settings), give the operator th
 `gh api -X PATCH repos/<o>/<r> -f description=… -f homepage=…` and
 `gh api -X PUT repos/<o>/<r>/topics --input <(jq -n '{names: […]}')`.
 
+## 4c. Review services (opt-in, the operator's own credentials)
+
+Nothing here is on by default. Ask the operator which review the repository gets, then wire only that. Each
+credential belongs to the repository's owner: never reuse another project's secret, never put one in a template,
+and a fork PR never gets one (the Belayline workflows run on `pull_request`, never `pull_request_target`).
+
+| Need | Choice | Who pays |
+|---|---|---|
+| Line-by-line review, public repository | CodeRabbit free (`.coderabbit.yaml` comes with the harness) | nobody |
+| Public repository under 10 stars | CodeRabbit plus a `@coderabbitai review` request per ready PR (Belayline #251, or the operator by hand) | nobody |
+| Private repository (CodeRabbit free = summary only), or a second reviewer | Belayline `ai-review` job with `CLAUDE_CODE_OAUTH_TOKEN` | the owner's subscription quota |
+| The owner has API credit that covers Claude Code | Belayline `ai-review` job with `ANTHROPIC_API_KEY` or keyless WIF | the owner's API credit |
+
+When the `ai-review` job is switched on (uncomment it in `.github/workflows/harness.yml`):
+
+- limit it to the PRs the owner pays for: the `authors` input with the owner's login and the project's agent
+  account, when the harness version has it (Belayline #301); otherwise say in the report that any same-repository
+  PR spends the owner's quota;
+- leave the secret to the operator (§5): the agent never creates, reads or prints it.
+
 ## 5. Check and deliver
 
 ```sh
@@ -119,4 +139,7 @@ problem / change / tests, `Docs:`). Operator actions to list in the report, neve
 - 🟠 upload `docs/assets/social-preview.png` (Settings → General → Social preview);
 - 🟠 description, topics, website: applied at merge by Belayline (check the `settings` job), by hand otherwise (§4b);
   labels sync if the harness workflow does not do it;
+- 🟠 review services chosen in §4c: install the CodeRabbit app on the repository; for the `ai-review` job, install
+  the Claude GitHub App and set the secret, stored with `/secrets:secret-store`
+  (`claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`; or `ANTHROPIC_API_KEY`; or the WIF variables);
 - 🟠 branch protection / ruleset of the integration branch; merge of the PR.
