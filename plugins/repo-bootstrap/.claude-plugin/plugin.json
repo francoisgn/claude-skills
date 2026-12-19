@@ -1,7 +1,7 @@
 {
   "name": "repo-bootstrap",
-  "version": "0.2.1",
-  "description": "Bootstrap a repository the operator's way: Belayline harness, README to the standard (badges, header, Excalidraw diagrams in Excalifont, progress, quick start), header and social preview, discoverability (description, topics, website), labels, first checks.",
+  "version": "0.2.2",
+  "description": "Bootstrap a repository the operator's way: Belayline harness, README to the standard (badges, header, Excalidraw diagrams in Excalifont, progress, quick start), header and social preview, discoverability (description, topics, website), opt-in review services, labels, first checks.",
   "author": { "name": "francoisgn" },
   "keywords": ["bootstrap", "readme", "belayline", "excalidraw", "social-preview", "github"]
 }
