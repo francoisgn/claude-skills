@@ -94,6 +94,40 @@ def sitemap_diff(repo: Path, text: str):
     return sorted(expected - listed), sorted(listed - present)
 
 
+COFFEE_LINK = "buymeacoffee.com/"
+
+
+def coffee_handle(repo):
+    """The Buy Me a Coffee handle of .github/FUNDING.yml, or None."""
+    funding = repo / ".github/FUNDING.yml"
+    if not funding.exists():
+        return None
+    m = re.search(r"^buy_me_a_coffee:\s*([A-Za-z0-9_-]+)\s*$", funding.read_text(errors="replace"), re.MULTILINE)
+    return m.group(1) if m else None
+
+
+def coffee(header, text, h2, handle, add):
+    """H6: the coffee badge alone, centered, above the languages/licence line, and again in a last Support section."""
+    link = COFFEE_LINK + handle
+    blocks = re.findall(r'<p align="center">(?:(?!</p>).)*</p>', header, re.DOTALL)
+    top = next((i for i, b in enumerate(blocks) if link in b), None)
+    lic = next((i for i, b in enumerate(blocks) if re.search(r"licen[cs]e", b, re.IGNORECASE)), None)
+    if top is None:
+        add(ORANGE, "H6", f"no coffee badge (https://{link}) in the header")
+    elif lic is None or top != lic - 1 or len(re.findall(r"<img", blocks[top])) != 1:
+        add(ORANGE, "H6", "coffee badge: alone in a centered <p>, right above the languages and licence line")
+    if "style=for-the-badge" in "".join(b for b in blocks if link in b) or re.search(
+        r"buymeacoffee[^\n]*for-the-badge|for-the-badge[^\n]*buymeacoffee", text
+    ):
+        add(ORANGE, "H6", "coffee badge: flat, the same size as the other badges")
+    if not h2 or not re.fullmatch(r"support|soutenir", h2[-1], re.IGNORECASE):
+        add(ORANGE, "H6", "no `## Support` as the last section")
+    else:
+        last = text[text.rindex("## " + h2[-1]) :]
+        if not re.search(r'<p align="center">\s*<a href="https://' + re.escape(link), last):
+            add(ORANGE, "H6", "Support section: the coffee badge, centered")
+
+
 def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool = True):
     readme = readme_of(repo)
     if readme is None:
@@ -139,6 +173,9 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
             add(RED, "H4", "license not shown in the header")
         if list(repo.glob("README.*.md")) and not re.search(r"English|Français|Deutsch|Español", header):
             add(ORANGE, "H4", "translations exist but no language line in the header")
+        handle = coffee_handle(repo) if check_files else None
+        if handle:
+            coffee(header, text, h2, handle, add)
         if re.search(r"^\*\*Status", header, re.MULTILINE | re.IGNORECASE):
             add(ORANGE, "H5", "status as a bold paragraph, use a [!IMPORTANT]/[!WARNING] admonition")
         if not re.search(r"TL;DR", text):

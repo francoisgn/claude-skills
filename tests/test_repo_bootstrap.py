@@ -182,6 +182,29 @@ class Bootstrap(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertNotEqual(self.run_tool(d, "--ai-review", "api", "--review-author", "x'); evil"), 0)
 
+    def test_coffee_badge_top_and_bottom_passes_h6(self):
+        spec2 = importlib.util.spec_from_file_location(
+            "readme_audit", ROOT / "plugins/readme/skills/readme-style/scripts/readme-audit.py"
+        )
+        audit = importlib.util.module_from_spec(spec2)
+        spec2.loader.exec_module(audit)
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_tool(d, "--coffee", "demo_handle"), 0)
+            root = pathlib.Path(d)
+            self.assertEqual((root / ".github/FUNDING.yml").read_text(), "buy_me_a_coffee: demo_handle\n")
+            text = (root / "README.md").read_text()
+            self.assertEqual(text.count("buymeacoffee.com/demo_handle"), 2)
+            self.assertTrue(text.endswith("</p>\n"))
+            _, findings = audit.audit(root, stars=None, forced="tool")
+            self.assertEqual([f for f in findings if f[1] == "H6"], [])
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_tool(d), 0)
+            text = (pathlib.Path(d) / "README.md").read_text()
+            self.assertNotIn("buymeacoffee", text)
+            self.assertFalse(text.endswith("\n\n"))
+            self.assertFalse((pathlib.Path(d) / ".github/FUNDING.yml").exists())
+            self.assertNotEqual(self.run_tool(d, "--coffee", "bad handle"), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

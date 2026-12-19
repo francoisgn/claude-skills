@@ -35,6 +35,10 @@ Order is fixed; everything centered; nothing above the banner.
   <sub>key capability · key capability · key capability</sub>
 </p>
 
+<p align="center">
+  <a href="https://buymeacoffee.com/HANDLE"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&amp;logoColor=black"></a>
+</p>
+
 <p align="center"><sub>English · <a href="README.fr.md">Français</a> &nbsp;|&nbsp; license <a href="LICENSE">MIT</a></sub></p>
 
 BADGES (§3)
@@ -51,8 +55,12 @@ BADGES (§3)
   license always, SPDX id, linked to `LICENSE`. The license badge may stay in the badge block as well.
 - **H5 status** as a GitHub admonition (`[!IMPORTANT]` early, `[!WARNING]` beta), never a bold paragraph; removed
   when the project is stable.
-- **H6 support**: the coffee badge in the PROJECT row; a `[!NOTE]` callout listing real costs only for volunteer
-  projects (HFR β, Kadbix), after the status.
+- **H6 support** (a repository with `buy_me_a_coffee: HANDLE` in `.github/FUNDING.yml`, i.e. every shared one):
+  the coffee badge twice, the same flat badge as the others (never `for-the-badge`), linked to
+  `https://buymeacoffee.com/HANDLE`: **top**, alone in a centered `<p align="center">` right above the languages
+  and licence line; **bottom**, in the last section, `## Support`, centered too. Not in a badge row (no third
+  copy). `FUNDING.yml` holds that one line. A `[!NOTE]` callout listing real costs only for volunteer projects
+  (HFR β, Kadbix), after the status.
 - **H7 TL;DR** right after the header: 3–5 bullets, RAG emoji allowed (🟢 strength, 🟠 limit, 🔴 never does).
 
 ## 2b. Social preview
@@ -92,8 +100,9 @@ because it stands alone (the banner leans on the README under it).
   coverage only from a live source, never a hand-typed number.
 - **B4 one spelling**: label `license` lowercase, value = SPDX id; `harness-Belayline-111111` **without a version**
   (a pinned version goes stale: Kadbix still said 0.5 at 1.0.0); CodeRabbit = `img.shields.io/coderabbit/prs/github/…`
-  with `labelColor=171717&color=FF570A`; coffee = `Buy me a coffee-☕-FFDD00` with the buymeacoffee logo.
-- **B5 style**: default flat; `style=for-the-badge` only for the one call to action (coffee in a callout, store
+  with `labelColor=171717&color=FF570A`; coffee = `Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&logoColor=black`
+  (H6 places it).
+- **B5 style**: default flat, coffee included; `style=for-the-badge` only for the one call to action (a store
   link), never for a whole row.
 - **B6** no star or download badge before there is something to show (§7).
 
@@ -114,7 +123,7 @@ column.
 | S8 | Development | Développement | Checks, tests, tooling |
 | S9 | Contributing | Contribuer | Points to CONTRIBUTING.md |
 | S10 | License | Licence | Licence and credits, trademark if any |
-| S11 | Support | Soutenir | Coffee, issues |
+| S11 | Support | Soutenir | Last section: the coffee badge, centered (H6); issues |
 
 Synonyms the audit flags (S0): Getting started, Install (public profiles), Run your own, Démarrer → Quick start;
 How it fits together, What it is made of → How it works / Source map; License and credits / and trademark →

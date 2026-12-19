@@ -9,6 +9,10 @@
   <sub>iOS App Store publishing · repository bootstrap and SEO · README house style · secrets hand-off · legacy repo cleanup · Agent Skills lint</sub>
 </p>
 
+<p align="center">
+  <a href="https://buymeacoffee.com/francoisgn"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&amp;logoColor=black"></a>
+</p>
+
 <p align="center"><sub>English &nbsp;|&nbsp; license <a href="LICENSE">MIT</a></sub></p>
 
 <p align="center">
@@ -146,3 +150,11 @@ description changes.
 
 [MIT](LICENSE). The skills read from other projects are credited in
 [docs/REFERENCES.md](docs/REFERENCES.md); nothing was copied from them.
+
+## Support
+
+If these skills save you time, a coffee keeps them maintained. Bugs and ideas: [issues](https://github.com/francoisgn/claude-skills/issues).
+
+<p align="center">
+  <a href="https://buymeacoffee.com/francoisgn"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&amp;logoColor=black"></a>
+</p>

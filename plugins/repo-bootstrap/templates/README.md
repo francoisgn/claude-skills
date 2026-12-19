@@ -9,7 +9,7 @@
   <sub>{{PROMISE}}</sub>
 </p>
 
-<p align="center"><sub>English &nbsp;|&nbsp; license <a href="LICENSE">{{LICENSE}}</a></sub></p>
+{{COFFEE_TOP}}<p align="center"><sub>English &nbsp;|&nbsp; license <a href="LICENSE">{{LICENSE}}</a></sub></p>
 
 <p align="center">
   <a href=".github/workflows/ci.yml"><img alt="CI" src="https://github.com/{{OWNER}}/{{NAME}}/actions/workflows/ci.yml/badge.svg?branch={{BRANCH}}"></a>
@@ -82,3 +82,4 @@ check, a draft PR, a review).
 ## License
 
 [{{LICENSE}}](LICENSE).
+{{COFFEE_SECTION}}

@@ -76,6 +76,9 @@ def parse(argv):
     p.add_argument("--license", default="Apache-2.0")
     p.add_argument("--branch", default="main", help="integration branch, for the CI badge")
     p.add_argument("--status", default="Nothing released yet.")
+    p.add_argument(
+        "--coffee", default="", help="Buy Me a Coffee handle: FUNDING.yml and the README badge, top and bottom"
+    )
     p.add_argument("--ai-review", choices=sorted(AUTH), help="opt-in AI review workflow and the credential it reads")
     p.add_argument(
         "--review-author", action="append", default=[], help="login whose PRs get the review (default: owner)"
@@ -168,13 +171,37 @@ def settings(target, a):
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
-def plan(target, v):
+COFFEE_BADGE = (
+    '<p align="center">\n'
+    '  <a href="https://buymeacoffee.com/{h}"><img alt="Buy me a coffee" '
+    'src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&amp;logoColor=black"></a>\n'
+    "</p>\n"
+)
+
+
+def coffee(handle):
+    """Raw (unescaped) README blocks for the coffee badge (house style H6): top, and a last Support section."""
+    if not handle:
+        return {"COFFEE_TOP": "", "COFFEE_SECTION": ""}
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", handle):
+        raise ValueError("--coffee: a Buy Me a Coffee handle expected")
+    badge = COFFEE_BADGE.format(h=handle)
+    section = "\n## Support\n\nIf this project helps you, a coffee keeps it maintained.\n\n" + badge
+    return {"COFFEE_TOP": badge + "\n", "COFFEE_SECTION": section}
+
+
+def plan(target, v, raw=None):
     """[(template, destination, filled text or None for a binary copy)], all checked before any write."""
+    raw = raw or {}
     items = []
     for src in sorted(p for p in TEMPLATES.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
         rel = src.relative_to(TEMPLATES).as_posix()
         dst = target / DEST.get(rel, rel)
         text = fill(src.read_text(), v, src.suffix in (".svg", ".html", ".md"))  # the README header is HTML
+        for key, val in raw.items():
+            text = text.replace("{{" + key + "}}", val)
+        if src.suffix == ".md":
+            text = text.rstrip("\n") + "\n"  # an empty optional block leaves no trailing blank line
         left = PLACEHOLDER.findall(text)
         if left:
             raise ValueError(f"{rel}: unfilled {sorted(set(left))}")
@@ -188,7 +215,9 @@ def main(argv=None):
         target = pathlib.Path(a.target)
         if not target.is_dir():
             raise ValueError(f"--target: not a directory: {target}")
-        items = plan(target, values(a))
+        items = plan(target, values(a), coffee(a.coffee))
+        if a.coffee:
+            items.append((OPTIONAL / "FUNDING.yml", target / ".github/FUNDING.yml", f"buy_me_a_coffee: {a.coffee}\n"))
         review = ai_review(a)
         if review is not None:
             items.append((OPTIONAL / "ai-review.yml", target / AI_REVIEW, review))
