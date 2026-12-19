@@ -126,7 +126,10 @@ class ReadmeAuditTest(unittest.TestCase):
 
     def test_a_slug_with_license_in_it_is_not_the_licence_line(self):
         lic = '<p align="center"><sub>license <a href="LICENSE">MIT</a></sub></p>'
-        slug = GOOD.replace("github.com/o/demo/", "github.com/o/demo-license-manager/").replace(lic + "\n", "")
+        slug = GOOD.replace(
+            'href=".github/workflows/ci.yml"', 'href="https://github.com/o/demo-license-manager/actions"'
+        )
+        slug = slug.replace(lic + "\n", "")
         _, findings = readme_audit.audit(repo(slug), stars=None, forced="tool")
         self.assertIn("H4", rules(findings))
         for line in (
