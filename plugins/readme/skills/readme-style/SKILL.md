@@ -38,7 +38,9 @@ before writing; it is the source of truth. Ideas taken from other projects, and 
    preview): say so in the report.
 6. **Visuals with text.** Each banner, diagram or screenshot gets alt text that says what it shows, and the section
    carries the same information as text (list or table) next to it. A missing visual is an issue for the operator
-   ("banner to make"), never an invented image.
+   ("banner to make"), never an invented image. Diagrams (house-style §5b): a functional and a technical one in
+   "How it works", Excalidraw look, sources and exports versioned in `docs/diagrams/`; missing ones are drawn now
+   (`assets/diagram-tools.sh` builds the renderer). A progress table, when the project has milestones, follows §5c.
 7. **Source map.** Between `<!-- readme:begin sitemap -->` and `<!-- readme:end sitemap -->`, one line per top-level
    entry; `readme-audit.py --sitemap <repo>` prints the entries missing or gone. Describe what a folder is for, not
    its file list.

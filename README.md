@@ -52,6 +52,33 @@ The same inventory, as text:
 
 Skill collections read to shape these, and what was taken from each: [docs/REFERENCES.md](docs/REFERENCES.md).
 
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/functional-dark.svg">
+  <img alt="How a skill reaches your session: an author writes or moves a skill into plugins/&lt;plugin&gt;/skills/&lt;skill&gt;/SKILL.md in this repository; on your machine, plugin marketplace add and plugin install (or the dotfiles install.sh) bring it in; in a Claude Code session a request matches its description and /plugin:skill runs its steps and scripts; pre-commit and CI lint every skill against the Agent Skills spec, and trigger evals check that the right skill fires" src="docs/diagrams/functional.svg">
+</picture>
+
+1. An author writes a skill, or moves one here from a repository, under `plugins/<plugin>/skills/<skill>/SKILL.md`.
+2. Pre-commit and CI hold it to the Agent Skills spec (`skill-lint.py`), with tests, gitleaks and JSON/YAML checks.
+3. On your machine, `claude plugin marketplace add` then `claude plugin install` bring the plugin in (dotfiles'
+   `install.sh` does both for each Claude profile).
+4. In a session, a request that matches a skill's description loads it; `/plugin:skill` calls it by name.
+5. Trigger evals (`claude plugin eval`) check that the right skill fires and the others stay silent.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.svg">
+  <img alt="What claude-skills is made of: in the repository, the marketplace file points to plugins/&lt;plugin&gt;/ (plugin.json, skills, tools, evals), each skill holds SKILL.md, references, scripts and assets; scripts/skill-lint.py and tests/ run in GitHub Actions pre-commit on every push and PR; docs/assets and docs/diagrams hold the images with their sources; outside, the Claude Code CLI installs, validates and evaluates the plugins, dotfiles install.sh drives it, and evals spend tokens on the Claude API" src="docs/diagrams/architecture.svg">
+</picture>
+
+| Part | Use | State |
+|---|---|---|
+| `.claude-plugin/marketplace.json` | the catalogue the CLI reads, one entry per plugin | 🟢 |
+| `plugins/<plugin>/` | `plugin.json`, `skills/<skill>/` (SKILL.md, references, scripts, assets), `tools/`, `evals/` | 🟢 |
+| `scripts/skill-lint.py`, `tests/` | spec lint and unit tests, run by pre-commit locally and in GitHub Actions | 🟢 |
+| `docs/assets/`, `docs/diagrams/` | banner, social preview, inventory and these diagrams, each with its source | 🟢 |
+| Outside | Claude Code CLI (install, validate, eval), dotfiles `install.sh`, the Claude API for evals | 🟠 evals spend tokens: by hand, not in CI |
+
 ## Quick start
 
 ```sh
@@ -117,7 +144,7 @@ LICENSE                  — MIT
 plugins/                 — one folder per plugin: .claude-plugin/plugin.json, skills/, evals/ (trigger cases), its tools
 scripts/                 — skill-lint.py (spec check)
 tests/                   — tests without network, run by pre-commit and CI
-docs/                    — REFERENCES.md (skill collections read); banner, social preview and inventory images with their sources
+docs/                    — REFERENCES.md (skill collections read); images with their sources; diagrams/ (gen.py → .excalidraw → .svg)
 ```
 <!-- readme:end sitemap -->
 
@@ -131,6 +158,9 @@ claude plugin eval plugins/<plugin> --tag trigger --ablation none --no-publish  
 node docs/assets/src/render.js "$PWD/docs/assets/src/header.html" docs/assets/header.png 2 1280x360   # banner 2560x720 (Playwright)
 node docs/assets/src/render.js "$PWD/docs/assets/src/social-preview.html" docs/assets/social-preview.png 1   # link preview, uploaded by hand
 node docs/assets/src/render.js "$PWD/docs/assets/src/inventory.html" docs/assets/inventory.png   # inventory: update with the plugins
+plugins/readme/skills/readme-style/assets/diagram-tools.sh ~/.cache/excalidraw-tools   # once: Excalidraw export tools
+python3 docs/diagrams/gen.py && EXCALIDRAW_TOOLS=~/.cache/excalidraw-tools python3 docs/diagrams/render.py docs/diagrams \
+  functional functional-dark architecture architecture-dark   # diagrams: edit gen.py, never the .excalidraw or .svg
 ```
 
 Trigger cases live in `plugins/<plugin>/evals/<case>/` (`prompt.md` + a `tool_used: Skill` grader: `fires` must

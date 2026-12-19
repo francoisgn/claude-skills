@@ -128,6 +128,30 @@ def coffee(header, text, h2, handle, add):
             add(ORANGE, "H6", "Support section: the coffee badge, centered")
 
 
+DIAGRAMS = ("functional", "architecture")
+
+
+def diagrams(repo, text, add, check_files):
+    """D1/D3: the functional and the technical diagram, light and dark, with their versioned sources."""
+    for name in DIAGRAMS:
+        svg = f"docs/diagrams/{name}.svg"
+        dark = f"docs/diagrams/{name}-dark.svg"
+        if svg not in text or dark not in text:
+            add(ORANGE, "D1", f"no {name} diagram ({svg} with {dark} in a <picture>)")
+            continue
+        if not check_files:
+            continue
+        missing = [
+            f
+            for f in (svg, dark, f"docs/diagrams/{name}.excalidraw", "docs/diagrams/gen.py")
+            if not (repo / f).exists()
+        ]
+        if missing:
+            add(ORANGE, "D3", f"{name} diagram: missing {', '.join(missing)} (exports and sources are versioned)")
+        elif "svg-source:excalidraw" not in (repo / svg).read_text(errors="replace"):
+            add(ORANGE, "D3", f"{svg} is not an Excalidraw export (no svg-source:excalidraw marker)")
+
+
 def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool = True):
     readme = readme_of(repo)
     if readme is None:
@@ -173,6 +197,7 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
             add(RED, "H4", "license not shown in the header")
         if list(repo.glob("README.*.md")) and not re.search(r"English|Français|Deutsch|Español", header):
             add(ORANGE, "H4", "translations exist but no language line in the header")
+        diagrams(repo, text, add, check_files)
         handle = coffee_handle(repo) if check_files else None
         if handle:
             coffee(header, text, h2, handle, add)

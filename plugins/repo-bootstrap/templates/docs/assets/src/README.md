@@ -34,8 +34,8 @@ Then, from the root of the repository (`CHROME=` the browser binary, default: th
 ```sh
 python3 docs/diagrams/gen.py
 EXCALIDRAW_TOOLS=$HOME/.cache/excalidraw-tools python3 docs/diagrams/render.py docs/diagrams \
-  architecture architecture-dark
-for n in architecture architecture-dark; do python3 .harness/scripts/diagrams-render.py --stamp "$n"; done
+  functional functional-dark architecture architecture-dark
+for n in functional functional-dark architecture architecture-dark; do python3 .harness/scripts/diagrams-render.py --stamp "$n"; done
 ```
 
 Update a diagram in the same commit as the change it describes. No personal data in a label.
