@@ -56,7 +56,7 @@ gitleaks over the full history, actions pinned by full SHA with the tag in a com
 python3 "$P/tools/bootstrap.py" --target . --name <name> --owner <owner> --branch <branch> \
   --tagline "…" --promise "…" --kicker "…" --item "…" --item "…" --item "…" --item "…" \
   --command "…" --command-ok "…" --description "…" --topic … (5 to 15) [--homepage https://…] [--accent "#rrggbb"] [--license Apache-2.0] [--status "…"] [--coffee <handle>] \
-  [--ai-review subscription|api|wif --review-author <login>] --dry-run
+  [--ai-review api|claude-code|subscription --review-author <login>] --dry-run
 ```
 
 Read the dry run (`write` / `skip`), then run it without `--dry-run`. It writes:
@@ -119,10 +119,19 @@ Nothing here is on by default: ask which review the repository gets. How-to, cre
 | public, 10 stars or more | CodeRabbit free (`.coderabbit.yaml` comes with the harness) |
 | public under 10 stars (CodeRabbit only on request), or private (CodeRabbit free = summary only) | AI review, alone or with CodeRabbit |
 
-AI review: add `--ai-review subscription|api|wif` to the §3 command, plus one `--review-author <login>` per author
-whose PRs the owner pays for (default: the owner; add the project's agent account). It writes
-`.github/workflows/ai-review.yml`, a caller of Belayline's reusable review pinned by commit, that reads the secret
-or variables by name only. If the harness's `harness.yml` has a `review` job, keep it commented (one review, not two).
+AI review: add `--ai-review <mode>` to the §3 command, plus one `--review-author <login>` per author whose PRs the
+owner pays for (default: the owner; add the project's agent account). It writes `.github/workflows/ai-review.yml`,
+which reads the secret or variables by name only.
+
+| Mode | Engine | Pays |
+|---|---|---|
+| **`api`**: the operator's repositories, always | Messages API, called by the workflow | API credit, Anthropic's promotional credit included |
+| `claude-code` | Belayline's reusable review (Claude Code), pinned by commit | API credit that covers Claude Code |
+| `subscription` | Belayline's reusable review | the owner's Claude subscription |
+
+For the operator, the answer is `api`, without asking: the review consumes the API credit Anthropic grants, never
+the subscription. For anyone else, ask which they pay for. If the harness's `harness.yml` has a `review` job, keep it
+commented (one review, not two).
 
 The credential is the owner's, set in this repository by the owner (§5). The agent never creates, reads or prints
 it, and never copies one from another repository.
@@ -141,7 +150,8 @@ problem / change / tests, `Docs:`). Operator actions to list in the report, neve
 - 🟠 upload `docs/assets/social-preview.png` (Settings → General → Social preview);
 - 🟠 description, topics, website: applied at merge by Belayline (check the `settings` job), by hand otherwise (§4b);
   labels sync if the harness workflow does not do it;
-- 🟠 review services chosen in §4c: install CodeRabbit; for the AI review, the Claude GitHub App and the
-  credential in this repository (`claude setup-token` then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`, or the API key,
-  or the WIF variables), steps in [references/ai-review.md](references/ai-review.md);
+- 🟠 review services chosen in §4c: install CodeRabbit; for the AI review, its credential in this repository (`api`:
+  the two WIF variables, or `ANTHROPIC_API_KEY`; `subscription`: `claude setup-token` then
+  `gh secret set CLAUDE_CODE_OAUTH_TOKEN`; the Claude GitHub App for `claude-code` and `subscription`), steps in
+  [references/ai-review.md](references/ai-review.md);
 - 🟠 branch protection / ruleset of the integration branch; merge of the PR.
