@@ -1,0 +1,187 @@
+{
+ "_doc": "Kadbix, direction C « papier » (2026-12-14, not retained by the owner; kept as a reference of the editorial template, the close-ups and the capture spanning two images). Mock-up from the 414 px wide captures of the Kadbix repository: not publishable, the unlock capture is at the largest accessibility text size. Run with --project <clone of ios-app_kadbix_oss>.",
+ "theme": "papier",
+ "fonts": [
+  {
+   "family": "Inter",
+   "pkg": "inter",
+   "weights": [
+    400,
+    600,
+    800
+   ]
+  },
+  {
+   "family": "Fraunces",
+   "pkg": "fraunces",
+   "weights": [
+    400
+   ],
+   "styles": [
+    "normal",
+    "italic"
+   ]
+  }
+ ],
+ "icon": "docs/assets/icon/kadbix.png",
+ "captures_dir": "docs/assets/screenshots",
+ "captures": {
+  "vaults": "lot-022/iphone-vaults-light-fr.png",
+  "meta": "vault-meta/meta-iphone-light-fr.png",
+  "unlock": "lot-023/unlock-keyfile-chosen-fr.png",
+  "outline": "lot-020/iphone-opened-light.png",
+  "entry": "entry-dates/dates-iphone-light-fr.png",
+  "gen": "generator/generator-light-fr.png",
+  "phrase": "generator/generator-passphrase-light-fr.png",
+  "duo": "lot-022/duo-vaults-light-fr.png"
+ },
+ "series": {
+  "id": "capture",
+  "w": 1320,
+  "h": 2868,
+  "spanning": [
+   {
+    "type": "shot",
+    "src": "duo",
+    "x": 6750,
+    "y": 820,
+    "w": 2340,
+    "device": false
+   }
+  ],
+  "frames": [
+   {
+    "kicker": "Kadbix",
+    "caption": "Vos clés.<br>Vos fichiers.<br><i>Rien d’autre.</i>",
+    "items": [
+     {
+      "type": "html",
+      "html": "<div class=\"disc\" style=\"width:1500px;height:1500px;left:420px;top:1500px\"></div>"
+     },
+     {
+      "type": "shot",
+      "src": "vaults",
+      "x": 330,
+      "y": 1010,
+      "w": 900,
+      "device": false
+     }
+    ]
+   },
+   {
+    "kicker": "Fichiers",
+    "caption": "Rangés<br><i>où vous voulez</i>",
+    "items": [
+     {
+      "type": "html",
+      "html": "<div class=\"disc\" style=\"width:1500px;height:1500px;left:-900px;top:1500px\"></div>"
+     },
+     {
+      "type": "shot",
+      "src": "meta",
+      "x": 190,
+      "y": 760,
+      "w": 940,
+      "device": false
+     },
+     {
+      "type": "loupe",
+      "src": "meta",
+      "x": 60,
+      "y": 1420,
+      "w": 1200,
+      "h": 330,
+      "cx": 20,
+      "cy": 192,
+      "cw": 300
+     }
+    ]
+   },
+   {
+    "kicker": "Déverrouiller",
+    "caption": "Mot de passe,<br><i>fichier clé</i>",
+    "items": [
+     {
+      "type": "shot",
+      "src": "unlock",
+      "x": 110,
+      "y": 800,
+      "w": 1100,
+      "device": false,
+      "crop_top": 70
+     }
+    ]
+   },
+   {
+    "kicker": "Entrées",
+    "caption": "Copié, puis <i>effacé</i>",
+    "items": [
+     {
+      "type": "shot",
+      "src": "entry",
+      "x": 190,
+      "y": 760,
+      "w": 940,
+      "device": false
+     },
+     {
+      "type": "loupe",
+      "src": "entry",
+      "x": 60,
+      "y": 1700,
+      "w": 1200,
+      "h": 210,
+      "cx": 14,
+      "cy": 316,
+      "cw": 386
+     }
+    ]
+   },
+   {
+    "kicker": "Générateur",
+    "caption": "Très fort,<br><i>mesuré en bits</i>",
+    "items": [
+     {
+      "type": "shot",
+      "src": "gen",
+      "x": 190,
+      "y": 800,
+      "w": 940,
+      "device": false
+     },
+     {
+      "type": "loupe",
+      "src": "gen",
+      "x": 60,
+      "y": 1250,
+      "w": 1200,
+      "h": 400,
+      "cx": 14,
+      "cy": 172,
+      "cw": 386
+     }
+    ]
+   },
+   {
+    "kicker": "Grands écrans",
+    "caption": "iPad et",
+    "in_use": true
+   },
+   {
+    "caption": "<i>iPhone Duo</i>",
+    "in_use": true
+   },
+   {
+    "kicker": "Manifeste",
+    "caption": "Ce que Kadbix<br><i>ne fait pas</i>",
+    "caption_style": "font-size:120px",
+    "items": [
+     {
+      "type": "html",
+      "html": "<div class=\"big\"><i>Pas de compte.</i><br><i>Pas de pistage.</i><br><i>Pas de publicité.</i><br><span>Le code est ouvert,<br>les fichiers sont à vous.</span></div><div class=\"sig\"><img src=\"{icon}\">Kadbix</div>"
+     }
+    ]
+   }
+  ]
+ }
+}
