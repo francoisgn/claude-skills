@@ -1,0 +1,22 @@
+/* Thème « papier » : fond crème, légende à empattements alignée à gauche, rubrique en pastille, carte à filet fin,
+   détails agrandis ; une capture large peut passer à cheval sur deux images (`series.spanning`). */
+:root { --bg: #F5EFE3; --ink: #17181B; --accent: #FFCB2E; }
+body { background: var(--bg); font-family: Inter, sans-serif; }
+.f { background: var(--bg); }
+.f > * { z-index: 1; }
+.k { position: absolute; left: 100px; top: 170px; font-weight: 600; font-size: 40px; letter-spacing: 6px;
+  text-transform: uppercase; color: var(--ink); background: var(--accent); border-radius: 999px; padding: 16px 38px; }
+h1 { position: absolute; left: 100px; right: 90px; top: 300px; font-family: Fraunces, serif; font-weight: 400;
+  font-size: 136px; line-height: 1.03; letter-spacing: -4px; color: var(--ink); }
+h1 i { font-style: italic; }
+.shot { border-radius: 80px; box-shadow: 0 0 0 3px #1D1E22, 0 70px 130px rgba(60, 40, 0, .22); }
+body > .shot { z-index: 6; border-radius: 90px; }
+.loupe { border-radius: 56px; background: #fff; box-shadow: 0 0 0 6px var(--ink), 0 50px 100px rgba(60, 40, 0, .35); }
+.disc { position: absolute; border-radius: 50%; background: var(--accent); z-index: 0; }
+.big { position: absolute; left: 100px; right: 100px; top: 800px; font-family: Fraunces, serif; font-size: 118px;
+  line-height: 1.16; letter-spacing: -3px; color: var(--ink); }
+.big i { background: linear-gradient(transparent 62%, var(--accent) 62%); }
+.big span { color: #6B6352; }
+.sig { position: absolute; left: 100px; bottom: 200px; display: flex; align-items: center; gap: 30px; font-weight: 800;
+  font-size: 64px; color: var(--ink); }
+.sig img { width: 120px; border-radius: 28px; }

@@ -1,0 +1,243 @@
+{
+ "_doc": "Sizes Apple accepts, read at the source on 2026-12-14. Screenshots: portrait [width, height], landscape is the same swapped (https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications). Assets: [width, height] from min to max at a fixed ratio, safe area [x, y, width, height] given for the max size (https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications). Re-read both pages when this date is more than three months old.",
+ "read": "2026-12-14",
+ "screenshots": {
+  "iphone-dynamic-island-large": [
+   [
+    1320,
+    2868
+   ],
+   [
+    1290,
+    2796
+   ],
+   [
+    1260,
+    2736
+   ]
+  ],
+  "iphone-dynamic-island-medium": [
+   [
+    1206,
+    2622
+   ],
+   [
+    1179,
+    2556
+   ]
+  ],
+  "iphone-face-id-large": [
+   [
+    1284,
+    2778
+   ],
+   [
+    1242,
+    2688
+   ]
+  ],
+  "iphone-duo-outer": [
+   [
+    1398,
+    2034
+   ]
+  ],
+  "iphone-duo-inner": [
+   [
+    2007,
+    2853
+   ]
+  ],
+  "ipad-13": [
+   [
+    2064,
+    2752
+   ],
+   [
+    2048,
+    2732
+   ]
+  ],
+  "ipad-11": [
+   [
+    1488,
+    2266
+   ],
+   [
+    1512,
+    2316
+   ],
+   [
+    1668,
+    2420
+   ],
+   [
+    1668,
+    2388
+   ],
+   [
+    1640,
+    2360
+   ]
+  ],
+  "mac": [
+   [
+    2880,
+    1800
+   ],
+   [
+    2560,
+    1600
+   ],
+   [
+    1440,
+    900
+   ],
+   [
+    1280,
+    800
+   ]
+  ],
+  "apple-tv": [
+   [
+    3840,
+    2160
+   ],
+   [
+    1920,
+    1080
+   ]
+  ],
+  "vision-pro": [
+   [
+    3840,
+    2160
+   ]
+  ],
+  "apple-watch": [
+   [
+    422,
+    514
+   ],
+   [
+    410,
+    502
+   ],
+   [
+    416,
+    496
+   ],
+   [
+    396,
+    484
+   ],
+   [
+    368,
+    448
+   ],
+   [
+    312,
+    390
+   ]
+  ]
+ },
+ "previews": {
+  "iphone": [
+   886,
+   1920
+  ],
+  "ipad": [
+   1200,
+   1600
+  ],
+  "seconds": [
+   15,
+   30
+  ],
+  "max_per_device": 3
+ },
+ "assets": {
+  "header": {
+   "ratio": "21:9",
+   "min": [
+    3840,
+    1646
+   ],
+   "max": [
+    3840,
+    1646
+   ],
+   "safe": [
+    1097,
+    493,
+    1646,
+    661
+   ],
+   "format": "png"
+  },
+  "search": {
+   "ratio": "3:2",
+   "min": [
+    1920,
+    1280
+   ],
+   "max": [
+    3840,
+    2560
+   ],
+   "safe": [
+    836,
+    765,
+    2168,
+    1030
+   ],
+   "format": "png or jpeg"
+  },
+  "universal": {
+   "ratio": "16:9",
+   "min": [
+    5244,
+    2950
+   ],
+   "max": [
+    5244,
+    2950
+   ],
+   "safe": [
+    1921,
+    660,
+    1402,
+    962
+   ],
+   "format": "png"
+  }
+ },
+ "in_app_events": {
+  "card": {
+   "ratio": "16:9",
+   "min": [
+    1920,
+    1080
+   ],
+   "max": [
+    3840,
+    2160
+   ]
+  },
+  "details": {
+   "ratio": "9:16",
+   "min": [
+    1080,
+    1920
+   ],
+   "max": [
+    2160,
+    3840
+   ]
+  }
+ },
+ "icon": [
+  1024,
+  1024
+ ]
+}

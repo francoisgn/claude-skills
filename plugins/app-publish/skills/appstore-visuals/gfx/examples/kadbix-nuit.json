@@ -222,7 +222,8 @@
      "style": "font-size:270px",
      "html": "<div class=\"lockup\"><img src=\"{img:key-dark}\"><div><div class=\"n\">Kadbix</div><div class=\"t\">Vos clés. Vos fichiers.</div></div></div>"
     }
-   ]
+   ],
+   "kind": "header"
   },
   {
    "id": "recherche",
@@ -281,7 +282,8 @@
      "style": "justify-content:flex-start",
      "html": "<div class=\"stack\"><div class=\"lockup\" style=\"font-size:150px\"><img src=\"{img:key-dark}\"><div class=\"n\">Kadbix</div></div><div class=\"head\" style=\"font-size:186px;margin-top:80px\">Vos clés.<br><b>Vos fichiers.</b></div><div class=\"kicker\" style=\"font-size:66px;margin-top:64px\">Gestionnaire de mots de passe .kdbx</div></div>"
     }
-   ]
+   ],
+   "kind": "search"
   }
  ],
  "images": {

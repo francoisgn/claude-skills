@@ -136,6 +136,53 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(pages[0], pages[1])
 
 
+class SizesTest(BuildTest):
+    def test_screenshot_size_must_be_one_apple_accepts(self) -> None:
+        data = spec([{"items": [SHOT]}])
+        data["series"]["w"] = 1300
+        result = self.build(data)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("screenshots 1300 x 2868: not a size Apple accepts", result.stderr)
+
+    def test_landscape_and_size_check_off_are_accepted(self) -> None:
+        landscape = spec([{"items": [SHOT]}])
+        landscape["series"].update(w=2853, h=2007)
+        self.assertEqual(self.build(landscape).returncode, 0)
+        odd = spec([{"items": [SHOT]}])
+        odd["series"].update(w=1300, size_check=False)
+        self.assertEqual(self.build(odd).returncode, 0)
+
+    def test_asset_kind_checks_size_and_safe_area(self) -> None:
+        asset = {"id": "recherche", "kind": "search", "w": 1920, "h": 1280, "safe": [418, 382, 1084, 515], "items": []}
+        self.assertEqual(self.build(spec([{"items": [SHOT]}], assets=[asset])).returncode, 0)
+        wrong_safe = dict(asset, safe=[836, 765, 2168, 1030])
+        result = self.build(spec([{"items": [SHOT]}], assets=[wrong_safe]))
+        self.assertIn("safe area [836, 765, 2168, 1030] differs from Apple's [418, 382, 1084, 515]", result.stderr)
+        wrong_size = dict(asset, kind="header")
+        result = self.build(spec([{"items": [SHOT]}], assets=[wrong_size]))
+        self.assertIn("1920 x 1280 is not a header size", result.stderr)
+
+    def test_kicker_and_caption_style_reach_the_page(self) -> None:
+        frame = {"kicker": "Rubrique", "caption": "Titre", "caption_style": "top:230px", "items": [SHOT]}
+        self.assertEqual(self.build(spec([frame])).returncode, 0)
+        page = Path(self.manifest()[0]["html"]).read_text(encoding="utf-8")
+        self.assertIn('<div class="k">Rubrique</div><h1 style="top:230px">Titre</h1>', page)
+
+
+class ExamplesBuildTest(unittest.TestCase):
+    def test_every_example_names_a_theme_that_exists_and_apple_sizes(self) -> None:
+        examples = sorted((GFX / "examples").glob("*.json"))
+        self.assertGreaterEqual(len(examples), 3)
+        sizes = json.loads((GFX / "sizes.json").read_text(encoding="utf-8"))
+        accepted = [size for group in sizes["screenshots"].values() for size in group]
+        for path in examples:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertTrue((GFX / "themes" / f"{data['theme']}.css").is_file(), path.name)
+            self.assertIn([data["series"]["w"], data["series"]["h"]], accepted, path.name)
+            for asset in data.get("assets", []):
+                self.assertIn(asset["kind"], sizes["assets"], path.name)
+
+
 class ExampleTest(unittest.TestCase):
     def test_example_matches_apple_sizes_and_the_majority_rule(self) -> None:
         data = json.loads(EXAMPLE.read_text(encoding="utf-8"))
