@@ -5,7 +5,7 @@ Usage: bootstrap.py --target DIR --name NAME --owner OWNER --tagline T --promise
                     --item A --item B --item C --item D --command CMD --command-ok TEXT
                     --description TEXT --topic T (5 to 15 times) [--homepage URL]
                     [--accent #d97757] [--license Apache-2.0] [--branch main] [--status TEXT]
-                    [--ai-review subscription|api|wif [--review-author LOGIN ...]] [--dry-run]
+                    [--ai-review api|claude-code|subscription [--review-author LOGIN ...]] [--dry-run]
 
 Never overwrites a file that exists (it is listed as "skip"). Writes nothing if an argument is wrong or a
 placeholder stays unfilled. Values are HTML-escaped in .svg, .html and .md files (the README header is HTML). Standard library only.
@@ -14,8 +14,9 @@ Discoverability (SEO): the description, topics and website go to `.github/repo-s
 applies at merge. An existing file is completed, never overwritten: a field already set (other than the
 template's placeholder description) is kept.
 
-AI review (opt-in, off without --ai-review): writes `.github/workflows/ai-review.yml`, a caller of Belayline's
-reusable review. It names the secret or variables to read, never a value: the owner stores the credential in the
+AI review (opt-in, off without --ai-review): writes `.github/workflows/ai-review.yml`. `api`: a direct Messages API
+call paid by API credit; `claude-code` / `subscription`: a caller of Belayline's reusable review. It names the secret
+or variables to read, never a value: the owner stores the credential in the
 repository's own settings. Only PRs from this repository by a listed author run it (default: the owner).
 """
 
@@ -36,28 +37,33 @@ TOPIC = re.compile(r"[a-z0-9][a-z0-9-]{0,49}")
 OPTIONAL = TEMPLATES.parent / "optional"
 AI_REVIEW = ".github/workflows/ai-review.yml"
 # Belayline release whose reusable review is called, pinned by commit (bump both together)
-BELAYLINE_REF = "v0.11.0"
-BELAYLINE_SHA = "7d2784435c3050142e69c65f80a9d211e87a9583"
+BELAYLINE_REF = "v1.0.0"
+BELAYLINE_SHA = "9bc8ff167995b7e5086df08fa1031bd514bb3bec"
 LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\[bot\])?")
 MODEL = "claude-sonnet-5-5"
+# --ai-review modes. `api` is the operator's choice: the Messages API, paid by API credit (Anthropic's promotional
+# credit included, which covers the API, not Claude Code); the two others call Belayline's reusable Claude Code review.
 SECRET_BLOCK = "    secrets:\n      {name}: ${{{{ secrets.{name} }}}}\n    with:\n      model: {model}\n"
-WIF_BLOCK = (
+CLAUDE_CODE_BLOCK = (
+    "    secrets:\n      ANTHROPIC_API_KEY: ${{{{ secrets.ANTHROPIC_API_KEY }}}}\n"
     "    with:\n      model: {model}\n"
     "      anthropic_federation_rule_id: ${{{{ vars.ANTHROPIC_FEDERATION_RULE_ID }}}}\n"
     "      anthropic_organization_id: ${{{{ vars.ANTHROPIC_ORGANIZATION_ID }}}}\n"
 )
 AUTH = {
+    "api": ("ai-review-api.yml", "", ""),
+    "claude-code": (
+        "ai-review.yml",
+        (
+            "the owner's API credit through Claude Code: keyless (variables ANTHROPIC_FEDERATION_RULE_ID and "
+            "ANTHROPIC_ORGANIZATION_ID) or the secret ANTHROPIC_API_KEY; the credit must cover Claude Code"
+        ),
+        CLAUDE_CODE_BLOCK.format(model=MODEL),
+    ),
     "subscription": (
+        "ai-review.yml",
         "the owner's Claude subscription (secret CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`)",
         SECRET_BLOCK.format(name="CLAUDE_CODE_OAUTH_TOKEN", model=MODEL),
-    ),
-    "api": (
-        "the owner's API credit (secret ANTHROPIC_API_KEY)",
-        SECRET_BLOCK.format(name="ANTHROPIC_API_KEY", model=MODEL),
-    ),
-    "wif": (
-        "the owner's API credit, keyless (workload identity federation, repository variables, no secret)",
-        WIF_BLOCK.format(model=MODEL),
     ),
 }
 DESCRIPTION_MAX = 350  # GitHub's limit; search results show about the first 160 characters
@@ -79,7 +85,11 @@ def parse(argv):
     p.add_argument(
         "--coffee", default="", help="Buy Me a Coffee handle: FUNDING.yml and the README badge, top and bottom"
     )
-    p.add_argument("--ai-review", choices=sorted(AUTH), help="opt-in AI review workflow and the credential it reads")
+    p.add_argument(
+        "--ai-review",
+        choices=sorted(AUTH),
+        help="opt-in AI review: api (Messages API, API credit; the operator's choice), claude-code, subscription",
+    )
     p.add_argument(
         "--review-author", action="append", default=[], help="login whose PRs get the review (default: owner)"
     )
@@ -130,14 +140,15 @@ def ai_review(a):
     bad = [x for x in authors if not LOGIN.fullmatch(x)]
     if bad:
         raise ValueError(f"--review-author: GitHub logins expected (bad {bad})")
-    label, block = AUTH[a.ai_review]
-    text = (OPTIONAL / "ai-review.yml").read_text()
+    template, label, block = AUTH[a.ai_review]
+    text = (OPTIONAL / template).read_text()
     text = re.sub(r"^ *# \{\{AUTH_BLOCK\}\}.*\n", lambda _: block, text, flags=re.MULTILINE)
     for key, val in {
         "AUTH_LABEL": label,
         "AUTHORS_JSON": json.dumps(authors),
         "BELAYLINE_REF": BELAYLINE_REF,
         "BELAYLINE_SHA": BELAYLINE_SHA,
+        "MODEL": MODEL,
     }.items():
         text = text.replace("{{" + key + "}}", val)
     left = PLACEHOLDER.findall(text)

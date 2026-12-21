@@ -151,21 +151,26 @@ class Bootstrap(unittest.TestCase):
 
     def test_ai_review_modes_name_credentials_never_values(self):
         expect = {
-            "subscription": "secrets.CLAUDE_CODE_OAUTH_TOKEN",
-            "api": "secrets.ANTHROPIC_API_KEY",
-            "wif": "vars.ANTHROPIC_FEDERATION_RULE_ID",
+            "api": ("secrets.ANTHROPIC_API_KEY", "vars.ANTHROPIC_FEDERATION_RULE_ID", "api.anthropic.com/v1/messages"),
+            "claude-code": ("secrets.ANTHROPIC_API_KEY", "vars.ANTHROPIC_FEDERATION_RULE_ID", "ai-review.yml@"),
+            "subscription": ("secrets.CLAUDE_CODE_OAUTH_TOKEN", "ai-review.yml@"),
         }
-        for mode, ref in expect.items():
+        for mode, refs in expect.items():
             with tempfile.TemporaryDirectory() as d:
                 self.assertEqual(self.run_tool(d, "--ai-review", mode), 0)
                 text = (pathlib.Path(d) / ".github/workflows/ai-review.yml").read_text()
-                self.assertIn(ref, text)
+                for ref in refs:
+                    self.assertIn(ref, text)
                 self.assertNotRegex(text, r"\{\{[A-Z_]+\}\}")
                 code = "\n".join(x for x in text.splitlines() if not x.lstrip().startswith("#"))
                 self.assertNotIn("pull_request_target", code)
-                self.assertRegex(text, r"ai-review\.yml@[0-9a-f]{40} # v")
-                if mode == "wif":
-                    self.assertNotIn("secrets:", text)
+                self.assertNotRegex(code, r"sk-ant-|fdrl_[A-Za-z0-9]")
+                if mode == "api":
+                    self.assertNotIn("claude-code-action", code)
+                    self.assertNotIn("CLAUDE_CODE_OAUTH_TOKEN", code)
+                    self.assertIn('-H @"$work/auth.hdr"', code)  # the key never on a command line
+                else:
+                    self.assertRegex(text, r"ai-review\.yml@[0-9a-f]{40} # v1\.0\.0")
 
     def test_ai_review_only_for_listed_authors(self):
         with tempfile.TemporaryDirectory() as d:
