@@ -110,9 +110,41 @@ class Builder:
         sys.exit(f"unknown item type: {kind}")
 
     def frame(self, fr: dict) -> str:
-        head = f"<h1>{fr['caption']}</h1>" if fr.get("caption") else ""
+        head = f'<div class="k">{fr["kicker"]}</div>' if fr.get("kicker") else ""
+        style = f' style="{fr["caption_style"]}"' if fr.get("caption_style") else ""
+        head += f"<h1{style}>{fr['caption']}</h1>" if fr.get("caption") else ""
         head += f"<h2>{fr['sub']}</h2>" if fr.get("sub") else ""
         return head + "".join(self.item(it) for it in fr.get("items", []))
+
+
+def check_sizes(spec: dict) -> list[str]:
+    """Écarts entre la série décrite et les tailles publiées par Apple (`sizes.json`, daté) ; vide si tout est conforme."""
+    sizes = json.loads((HERE / "sizes.json").read_text(encoding="utf-8"))
+    errors = []
+    series = spec.get("series")
+    if series and series.get("size_check", True):
+        wanted = [series["w"], series["h"]]
+        accepted = [size for sizes_of in sizes["screenshots"].values() for size in sizes_of]
+        if wanted not in accepted and wanted[::-1] not in accepted:
+            errors.append(f"screenshots {wanted[0]} x {wanted[1]}: not a size Apple accepts (gfx/sizes.json)")
+    for asset in spec.get("assets", []):
+        kind = asset.get("kind")
+        if kind is None:
+            continue
+        rule = sizes["assets"].get(kind)
+        if rule is None:
+            errors.append(f"{asset['id']}: unknown kind {kind!r} (gfx/sizes.json: {', '.join(sizes['assets'])})")
+            continue
+        low, high = rule["min"], rule["max"]
+        if not (low[0] <= asset["w"] <= high[0] and asset["w"] * low[1] == asset["h"] * low[0]):
+            errors.append(f"{asset['id']}: {asset['w']} x {asset['h']} is not a {kind} size ({low} to {high})")
+            continue
+        # La zone sûre est publiée pour la taille maximale ; elle suit l'échelle de l'image.
+        scale = asset["w"] / high[0]
+        safe = [round(value * scale) for value in rule["safe"]]
+        if asset.get("safe") != safe:
+            errors.append(f"{asset['id']}: safe area {asset.get('safe')} differs from Apple's {safe}")
+    return errors
 
 
 def shows_app(frame: dict) -> bool:
@@ -146,6 +178,9 @@ def main() -> None:
     args = parser.parse_args()
 
     spec = json.loads(args.spec.read_text(encoding="utf-8"))
+    problems = check_sizes(spec)
+    if problems:
+        sys.exit("sizes:\n  " + "\n  ".join(problems))
     out = args.out or args.project / "build" / "appstore-gfx" / args.spec.stem
     pages = out / "pages"
     pages.mkdir(parents=True, exist_ok=True)
