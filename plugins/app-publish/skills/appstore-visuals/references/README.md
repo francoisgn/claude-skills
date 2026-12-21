@@ -1,7 +1,6 @@
 # Graphic references
 
-Images to look at before proposing an art direction. Private reference only: `benchmark/` holds other
-publishers' App Store screenshots, never to be published or reused.
+Images to look at before proposing an art direction: our own mock-ups only.
 
 ## `directions/`: the three directions mocked up for Kadbix (2026-12-14 to 2026-12-15)
 
@@ -27,17 +26,11 @@ What the owner's feedback taught (also in `referentiel.md`, section 7):
 - The series and the two assets need not share a background: the dark series under a brand-colour header and
   search asset was preferred to one colour everywhere.
 
-## `benchmark/`: twenty live iPhone sets, French App Store, 2026-12-14
+## Other publishers' product pages: not stored
 
-One contact sheet per app, the screenshots in display order (Copilot Money: US store). Analysis and counts:
-`referentiel.md`, section 6.2. Retake them with `scripts/benchmark.py`.
-
-| Family | Sheets | Look for |
-|---|---|---|
-| Most downloaded | `chatgpt`, `gemini`, `claude`, `revolut`, `duolingo` | Uniform template, captions of two to five words, everything translated, no Apple distinction. `claude` and `revolut` open on a brand image without interface; `revolut` puts legal notes at the foot of every image |
-| Apple award winners | `flighty`, `tiimo`, `gentler-streak`, `crouton`, `bears-gratitude`, `capwords`, `tide-guide`, `moonlitt`, `not-boring-camera`, `play`, `things3`, `strava` | Distinction on the first or second image, composition that changes from image to image, elements spanning two images (`capwords`, `tide-guide`), close-ups (`flighty`, `not-boring-camera`), privacy or press image at the end |
-| Finalists and others | `structured`, `copilot-money`, `halide` | `structured`: tilted device spanning two images; `copilot-money`: rubric above each caption; `halide`: a set left to age |
-| What not to do | `strava`, `tide-guide` | `strava`: a German word and Spanish screens on the French store; `tide-guide`: a typo in a caption |
+No image of another publisher is kept in this repository. The analysis of twenty live iPhone sets (French App
+Store, 2026-12-14) is in `referentiel.md`, section 6.2, in words and counts. To look at real sets, take fresh
+sheets with `scripts/benchmark.py` into a work folder outside any repository, and delete them after use.
 
 The twelve screenshots the owner took of the App Store on an iPhone Duo (mixed portrait and landscape sets,
 photo headers, an asset replacing screenshots in search) are described in `referentiel.md`, section 6.1; they are
