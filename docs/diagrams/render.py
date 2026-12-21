@@ -91,22 +91,33 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def chrome(*args):
+    """Run headless Chrome; the CompletedProcess, so that callers see the exit status and stderr."""
     cmd = [CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", *args]
     if hasattr(os, "geteuid") and os.geteuid() == 0:  # root in a container: Chrome refuses its sandbox
         cmd.insert(1, "--no-sandbox")
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False).stdout
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
+    except (OSError, subprocess.TimeoutExpired) as err:
+        return subprocess.CompletedProcess(cmd, 1, "", str(err))
+
+
+def tail(text, n=500):
+    return (text or "").strip()[-n:]
 
 
 def export(port, name):
-    svg = dom = ""
-    for _ in range(3):  # the virtual clock sometimes runs out before the font subsetting ends
-        dom = chrome("--virtual-time-budget=30000", "--dump-dom", f"http://127.0.0.1:{port}/export/{name}")
+    svg = dom = err = ""
+    rc = 0
+    # The virtual clock sometimes runs out before the font subsetting ends: each try gets a longer budget.
+    for budget in (30000, 60000, 120000):
+        run = chrome(f"--virtual-time-budget={budget}", "--dump-dom", f"http://127.0.0.1:{port}/export/{name}")
+        dom, err, rc = run.stdout, run.stderr, run.returncode
         m = re.search(r'<textarea id="out">(.*?)</textarea>', dom, re.DOTALL)
         svg = html.unescape(m.group(1)) if m else ""
-        if svg:
+        if svg.startswith("<svg"):
             break
     if not svg.startswith("<svg"):
-        sys.exit(f"{name}: export failed: {svg[:500] or dom[-500:]}")
+        sys.exit(f"{name}: export failed (Chrome exit {rc}): {svg[:500] or tail(dom) or tail(err)}")
     # GitHub shows the file through <img>: nothing may be fetched from outside.
     fonts = re.findall(r"@font-face\s*{[^}]*}", svg)
     if not any("Excalifont" in f and "data:font/woff2" in f for f in fonts):
@@ -125,13 +136,18 @@ def export(port, name):
     if os.environ.get("PREVIEW") != "1":  # PNG preview: PREVIEW=1, look at it, never committed
         print(f"{name}: {int(w)}x{int(h)}, svg {len(svg) // 1024} KiB")
         return
-    chrome(
+    png = os.path.join(OUT, name + ".png")
+    if os.path.exists(png):  # an earlier run's image must not pass for this one
+        os.remove(png)
+    run = chrome(
         f"--window-size={int(w + 0.99)},{int(h + 0.99)}",
         "--force-device-scale-factor=2",
         "--virtual-time-budget=5000",
-        "--screenshot=" + os.path.join(OUT, name + ".png"),
+        "--screenshot=" + png,
         f"http://127.0.0.1:{port}/preview/{name}",
     )
+    if not os.path.isfile(png) or os.path.getsize(png) == 0:
+        sys.exit(f"{name}: PNG preview not rendered (Chrome exit {run.returncode}): {tail(run.stderr)}")
     print(f"{name}: {int(w)}x{int(h)}, svg {len(svg) // 1024} KiB")
 
 
