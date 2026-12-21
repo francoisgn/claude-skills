@@ -4,11 +4,12 @@
 Usage:
   readme-audit.py REPO_DIR [REPO_DIR ...]   one repo: every finding; several: one drift table
   readme-audit.py --sitemap REPO_DIR        entries missing from / gone from the source map
-Options: --no-files (README without checkout), --stars N (star-history rule C1), --profile app|tool|lib|ops (else the README's
+Options: --seo (description, topics, website via gh api), --no-files (README without checkout), --stars N (star-history rule C1), --profile app|tool|lib|ops (else the README's
 <!-- readme:profile X --> marker, else guessed). Exit 1 when a 🔴 finding remains.
 """
 
 import argparse
+import json
 import re
 import struct
 import subprocess
@@ -63,13 +64,15 @@ def profile_of(repo: Path, text: str, forced: str | None) -> str:
     marker = re.search(r"<!-- readme:profile (\w+) -->", text)
     if marker:
         return marker.group(1)
-    if repo.name.startswith("ios-app") or list(repo.glob("*.xcodeproj")):
+    # a backend of an app (ios-app_x_backend) is a service, not an app
+    if list(repo.glob("*.xcodeproj")) or (repo.name.startswith("ios-app") and "backend" not in repo.name.lower()):
         return "app"
     has_badges = "shields.io" in text or "badge.svg" in text
     return "tool" if has_badges or len(text.splitlines()) > 80 else "ops"
 
 
 def images(text: str):
+    text = re.sub(r"<!--.*?-->", lambda m: " " * len(m.group(0)), text, flags=re.DOTALL)  # a commented slot is no image
     for m in IMG.finditer(text):
         tag = m.group(0)
         if m.group(1) is not None:
@@ -87,8 +90,9 @@ def sitemap_diff(repo: Path, text: str):
     block = SITEMAP.search(text)
     if not block:
         return None
-    listed = {re.split(r"\s+[—-]\s+", line.strip())[0].rstrip("/") for line in block.group(1).splitlines()}
-    listed = {e for e in listed if e and not e.startswith("```")}
+    body = re.sub(r"<!--.*?-->", "", block.group(1), flags=re.DOTALL)
+    listed = {re.split(r"\s+[—-]\s+", line.strip())[0].rstrip("/") for line in body.splitlines()}
+    listed = {e for e in listed if e and not e.startswith(("```", "<!--"))}
     present = {p.name for p in repo.iterdir() if p.name not in IGNORED_ENTRIES}
     expected = {name for name in present if not name.startswith(".")}
     return sorted(expected - listed), sorted(listed - present)
@@ -106,12 +110,21 @@ def coffee_handle(repo):
     return m.group(1) if m else None
 
 
+# The licence line: a link to the LICENSE (or COPYING) file, or a shields licence badge. Not any word or URL
+# that contains "licen": a tagline about software licences or a repository slug is not the licence line.
+LICENCE_LINE = re.compile(
+    r"""href=["'](?:[^"']*/)?(?:LICEN[CS]E|COPYING)(?:\.\w+)?["']"""
+    r"|\]\((?:[^)]*/)?(?:LICEN[CS]E|COPYING)(?:\.\w+)?\)"
+    r"|(?i:img\.shields\.io/(?:badge/licen[cs]e|github/license/))"
+)
+
+
 def coffee(header, text, h2, handle, add):
     """H6: the coffee badge alone, centered, above the languages/licence line, and again in a last Support section."""
     link = COFFEE_LINK + handle
     blocks = re.findall(r'<p align="center">(?:(?!</p>).)*</p>', header, re.DOTALL)
     top = next((i for i, b in enumerate(blocks) if link in b), None)
-    lic = next((i for i, b in enumerate(blocks) if re.search(r"licen[cs]e", b, re.IGNORECASE)), None)
+    lic = next((i for i, b in enumerate(blocks) if LICENCE_LINE.search(b)), None)
     if top is None:
         add(ORANGE, "H6", f"no coffee badge (https://{link}) in the header")
     elif lic is None or top != lic - 1 or len(re.findall(r"<img", blocks[top])) != 1:
@@ -136,8 +149,11 @@ def diagrams(repo, text, add, check_files):
     for name in DIAGRAMS:
         svg = f"docs/diagrams/{name}.svg"
         dark = f"docs/diagrams/{name}-dark.svg"
-        if svg not in text or dark not in text:
-            add(ORANGE, "D1", f"no {name} diagram ({svg} with {dark} in a <picture>)")
+        shown = any(
+            f"docs/diagrams/{name}{x}" in text and f"docs/diagrams/{name}-dark{x}" in text for x in (".svg", ".png")
+        )
+        if not shown:  # a private repository shows PNG renders of the same exports (V6)
+            add(ORANGE, "D1", f"no {name} diagram ({svg} with {dark}, or their PNG renders, in a <picture>)")
             continue
         if not check_files:
             continue
@@ -193,7 +209,7 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
             add(ORANGE, "H2", "title is not a centered <h1>")
         if not re.search(r"<strong>|<b>|^\*\*[^*]+\*\*", header, re.MULTILINE):
             add(ORANGE, "H3", "no tagline in bold before the first section")
-        if not re.search(r"licen[cs]e", header, re.IGNORECASE):
+        if not LICENCE_LINE.search(header):
             add(RED, "H4", "license not shown in the header")
         if list(repo.glob("README.*.md")) and not re.search(r"English|Français|Deutsch|Español", header):
             add(ORANGE, "H4", "translations exist but no language line in the header")
@@ -216,7 +232,7 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
             add(ORANGE, "B1", "app profile: badges belong in the BUILD & SECURITY / STACK / PROJECT table")
         if not any(re.search(r"quick ?start|démarrage rapide|getting started|démarrer", h, re.IGNORECASE) for h in h2):
             add(RED, "S4", "no Quick start section")
-        if not any(re.search(r"contribut", h, re.IGNORECASE) for h in h2):
+        if not any(re.search(r"contribu", h, re.IGNORECASE) for h in h2):
             add(ORANGE, "S9", "no Contributing section")
         if not any(re.search(r"^licen[cs]e", h, re.IGNORECASE) for h in h2):
             add(ORANGE, "S10", "no License section")
@@ -263,6 +279,124 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
     return prof, findings
 
 
+def _text(value) -> str | None:
+    return value.strip() if isinstance(value, str) else None
+
+
+def _url(value: str) -> str:
+    return value.rstrip("/").lower()
+
+
+def seo(meta, declared):
+    """G rules (repo-bootstrap §4b): GitHub's description, topics and website, and the repo-settings.json drift.
+    Malformed values are findings (G0 for GitHub's answer, G4 for the declared file), never exceptions."""
+    if not isinstance(meta, dict):
+        return [(ORANGE, "G0", "GitHub answer is not a repository object: SEO not checked")]
+    desc, topics = _text(meta.get("description") or ""), meta.get("topics") or []
+    if desc is None or not isinstance(topics, list) or not all(isinstance(t, str) for t in topics):
+        return [(ORANGE, "G0", "GitHub answer has an unexpected description or topics: SEO not checked")]
+    out = []
+    if not desc:
+        out.append((RED if not meta.get("private") else ORANGE, "G1", "no repository description"))
+    elif len(desc) > 350:
+        out.append((ORANGE, "G1", f"description of {len(desc)} characters (350 max, keywords in the first 160)"))
+    if meta.get("private"):
+        if not topics:
+            out.append((ORANGE, "G2", "no topics (the operator's own search)"))
+    elif not 5 <= len(topics) <= 15:
+        out.append((ORANGE, "G2", f"{len(topics)} topics, expected 5 to 15"))
+    home = _text(meta.get("homepage") or "") or ""
+    if home and _url(home.split("#")[0]) == _url(meta.get("html_url") or ""):
+        out.append((ORANGE, "G3", "website is the repository itself: a product, docs or store page, or none"))
+    if declared is None:
+        return out
+    if not isinstance(declared, dict) or not isinstance(declared.get("repository") or {}, dict):
+        return out + [(RED, "G4", ".github/repo-settings.json is not an object with a `repository` object")]
+    repo_fields = declared.get("repository") or {}
+    want_desc, want_home, want_topics = (
+        repo_fields.get("description"),
+        repo_fields.get("homepage"),
+        declared.get("topics"),
+    )
+    if want_desc is not None and _text(want_desc) != desc:
+        out.append((RED, "G4", "description differs from .github/repo-settings.json (not applied?)"))
+    if want_topics is not None:
+        if not isinstance(want_topics, list) or not all(isinstance(t, str) for t in want_topics):
+            out.append((RED, "G4", "topics of .github/repo-settings.json are not a list of strings"))
+        elif set(want_topics) != set(topics):  # as repo-settings.py compares them
+            out.append((RED, "G4", "topics differ from .github/repo-settings.json (not applied?)"))
+    if want_home is not None and (_text(want_home) is None or _url(_text(want_home)) != _url(home)):
+        out.append((RED, "G4", "website differs from .github/repo-settings.json (not applied?)"))
+    return out
+
+
+def seo_findings(repo: Path, meta) -> list:
+    """G rules for one repository, reading its .github/repo-settings.json (a malformed file is a G4)."""
+    settings = repo / ".github/repo-settings.json"
+    declared = None
+    if settings.exists():
+        try:
+            declared = json.loads(settings.read_text(encoding="utf-8"))
+        except (ValueError, OSError) as err:
+            return seo(meta, None) + [(RED, "G4", f".github/repo-settings.json unreadable: {err}")]
+    return seo(meta, declared)
+
+
+def private_images(text: str, private: bool):
+    """V6: in a private repository the GitHub iOS app shows no SVG from the repository or from github.com."""
+    if not private:
+        return []
+    out = []
+    stripped = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    sources = [src for _, src, _ in images(text)]
+    sources += [
+        s.split()[0] for m in re.finditer(r'srcset="([^"]+)"', stripped) for s in m.group(1).split(",") if s.strip()
+    ]
+    for src in sources:
+        path = re.split(r"[?#]", src)[0]
+        host = re.match(r"https?://([^/]+)/", path)
+        local = host is None
+        github = host is not None and host.group(1).lower() in ("github.com", "raw.githubusercontent.com")
+        if path.lower().endswith(".svg") and (local or github):
+            what = "workflow badge" if "/actions/workflows/" in src else "SVG image"
+            out.append(
+                (
+                    ORANGE,
+                    "V6",
+                    f"private repository, {what} {src!r} does not load in the GitHub iOS app: PNG, or a static shields badge",
+                )
+            )
+    return out
+
+
+def github_slug(url: str) -> str | None:
+    """owner/name of a GitHub remote: https, ssh, or the local git proxy of a cloud session (http://…@127.0.0.1:port/git/o/r)."""
+    m = re.match(
+        r"(?:https?://(?:[^@/]+@)?github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$", url
+    ) or re.match(r"https?://(?:[^@/]+@)?(?:127\.0\.0\.1|localhost)(?::\d+)?/git/([^/]+/[^/]+?)(?:\.git)?/?$", url)
+    return m.group(1) if m else None
+
+
+def github_meta(repo: Path) -> dict | None:
+    """The repository's GitHub fields through `gh api`, or None (no remote, no gh, no network)."""
+    url = subprocess.run(
+        ["git", "-C", str(repo), "remote", "get-url", "origin"], capture_output=True, text=True, check=False
+    ).stdout.strip()
+    slug = github_slug(url)
+    if not slug:
+        return None
+    try:
+        out = subprocess.run(["gh", "api", f"repos/{slug}"], capture_output=True, text=True, check=False, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if out.returncode != 0:
+        return None
+    try:
+        return json.loads(out.stdout)
+    except ValueError:
+        return None
+
+
 def _commit_time(repo: Path, path: Path) -> int | None:
     out = subprocess.run(
         ["git", "-C", str(repo), "log", "-1", "--format=%ct", "--", path.name],
@@ -280,6 +414,7 @@ def main() -> int:
     parser.add_argument("--profile", choices=["app", "tool", "lib", "ops"])
     parser.add_argument("--sitemap", action="store_true")
     parser.add_argument("--no-files", action="store_true", help="skip the local image existence check")
+    parser.add_argument("--seo", action="store_true", help="G rules: description, topics, website through `gh api`")
     args = parser.parse_args()
 
     if args.sitemap:
@@ -294,13 +429,25 @@ def main() -> int:
         return 1 if any(diff) else 0
 
     results = [(repo.resolve(), *audit(repo, args.stars, args.profile, not args.no_files)) for repo in args.repos]
+    if args.seo:
+        for repo, _, findings in results:
+            meta = github_meta(repo)
+            if meta is None:
+                findings.append((ORANGE, "G0", "GitHub fields not read (no remote, gh or network): SEO not checked"))
+                continue
+            findings += seo_findings(repo, meta)
+            readme = readme_of(repo)
+            if readme is not None and isinstance(meta, dict):
+                findings += private_images(
+                    readme.read_text(encoding="utf-8", errors="replace"), bool(meta.get("private"))
+                )
     if len(results) == 1:
         repo, prof, findings = results[0]
         print(f"{repo.name} (profile {prof}): {len(findings)} finding(s)")
         for level, rule, msg in findings:
             print(f"  {level} {rule:4} {msg}")
     else:
-        groups = ["H", "B", "S", "V", "M"]
+        groups = ["H", "B", "S", "V", "M", "D", "G", "R", "C", "L"]
         print("| Repository | Profile | 🔴 | 🟠 | " + " | ".join(groups) + " |")
         print("|---|---|---|---|" + "---|" * len(groups))
         for repo, prof, findings in results:

@@ -5,7 +5,7 @@ from the operator's newest READMEs (Crédit Immo, HFR β, SoHo-agent-relay, gcp-
 2026-12-19 across 22 repositories.
 
 Contents: §1 profiles · §2 header · §3 badges · §4 sections · §5 visuals and text (5b diagrams, 5c progress) ·
-§6 source map · §7 conditional blocks · §8 language.
+§6 source map · §7 conditional blocks · §8 language · §9 discoverability.
 
 ## 1. Profiles
 
@@ -52,7 +52,8 @@ BADGES (§3)
 - **H2 centered `<h1>`** with the product name (not the repo slug when they differ; say the slug in the `<sub>`).
 - **H3 tagline** in `<strong>`, one sentence; the `<sub>` line lists 3–6 capabilities separated by ` · `.
 - **H4 languages and license line** right under the tagline: languages only when translations exist (§8); the
-  license always, SPDX id, linked to `LICENSE`. The license badge may stay in the badge block as well.
+  license always, SPDX id, linked to `LICENSE`. The license badge may stay in the badge block as well; the audit
+  accepts either a link to `LICENSE`/`COPYING` or a shields license badge, never a mere word or URL with "license" in it.
 - **H5 status** as a GitHub admonition (`[!IMPORTANT]` early, `[!WARNING]` beta), never a bold paragraph; removed
   when the project is stable.
 - **H6 support** (a repository with `buy_me_a_coffee: HANDLE` in `.github/FUNDING.yml`, i.e. every shared one):
@@ -142,6 +143,10 @@ The operator's rule: *a visual is easier for a human, but the text must be there
 - **V5** app store visuals: once an app is live, an optional strip `docs/assets/store-strip.png` made from the
   App Store screenshots (appstore-visuals output), placed after the TL;DR. Regenerate it at each appstore-release,
   or leave it out: a stale strip is worse than none. Before release, the banner alone.
+- **V6** private repository: the GitHub iOS app does not load SVGs from the repository nor GitHub's own workflow
+  badges (seen on 2026-12-19: "?" boxes; JPEG/PNG and shields badges load; Safari loads all). The README shows PNG
+  renders of the diagrams (2x, light and dark), the SVG and Excalidraw sources stay next to them; CI badges are static
+  shields badges linked to the workflow until the repository is public. The audit checks it with `--seo`.
 
 ## 5b. Architecture diagrams, from the first commit
 
@@ -156,6 +161,7 @@ the point: they say what the project is before the code grows around a different
 | Title | `NAME: how … reaches / works for …` | `NAME: what it is made of` |
 
 - **D1** both, each in a `<picture>` with its `-dark.svg` twin, each followed by its text (V2).
+  In a private repository the `<picture>` points at PNG renders of the same exports (V6), the SVGs stay as sources.
 - **D2** Excalidraw look: Excalifont, sketch strokes, fixed seeds, a pastel palette with dark twins; solid = in this
   repository, dashed = outside it, said in a note under the title. Name what changes generically (`<plugin>`,
   `<service>`): a diagram that lists every item is redrawn at each addition (same reason as SP5).
@@ -242,3 +248,14 @@ The audit (rule C1) flags a star history below the threshold when `--stars` is g
   not a link: `English · Français`. Flags are not used (a flag is a country, not a language).
 - A translation states the date or commit it follows; the audit (L1) flags a translation older than the README by
   more than 30 days.
+
+## 9. Discoverability
+
+The README is half of what search and link previews read; the other half is the repository's own fields. Rules and
+how to choose the words: `/repo-bootstrap` §4b. The audit checks them with `--seo` (through `gh api`):
+
+- **G1** a description, at most 350 characters, keywords in the first 160 (a private repository: description only).
+- **G2** 5 to 15 topics on a public repository, at least one on a private one.
+- **G3** the website is a product, docs or store page, or none; never the repository itself (`…#readme`).
+- **G4** what `.github/repo-settings.json` declares is what GitHub shows; a difference means the settings job never
+  applied it (Belayline: the `REPO_ADMIN_TOKEN` secret is missing), the operator's to fix.

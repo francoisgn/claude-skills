@@ -104,6 +104,7 @@ GitHub search, Google and link previews read the same few fields. All of them, e
 | Licence | a `LICENSE` file at the root, so GitHub detects it (licence filter, sidebar) | `LICENSE` |
 | Releases | a tag and a release per version once something ships (the sidebar and search show them) | `/release` |
 
+Check an existing repository with `readme-audit.py --seo` (`/readme:readme-style`, rules G1–G4).
 Without Belayline (no `harness.yml` to apply the settings), give the operator the commands instead of running them:
 `gh api -X PATCH repos/<o>/<r> -f description=… -f homepage=…` and
 `gh api -X PUT repos/<o>/<r>/topics --input <(jq -n '{names: […]}')`.

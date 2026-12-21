@@ -119,7 +119,9 @@ version in `plugins/<plugin>/.claude-plugin/plugin.json`, then `claude plugin up
   section names, visuals with text, source map, conditional blocks such as star history, languages); what was taken
   from other projects: [`inspirations.md`](plugins/readme/skills/readme-style/references/inspirations.md).
 - Audit, standard library only: `plugins/readme/skills/readme-style/scripts/readme-audit.py REPO…` (one repository:
-  every finding; several: the drift table), `--sitemap REPO` for the source map, `--stars N` for the star-history rule.
+  every finding; several: the drift table), `--sitemap REPO` for the source map, `--stars N` for the star-history rule, `--seo` for the
+  description, topics and website through `gh api` (D rules) and SVGs that a private repository cannot show in the
+  GitHub iOS app (V6).
 - Belayline projects keep `/readme-update` for the progress table and the architecture diagram.
 
 ### secrets

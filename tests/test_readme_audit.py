@@ -125,6 +125,53 @@ class ReadmeAuditTest(unittest.TestCase):
         _, findings = readme_audit.audit(root, stars=None, forced="tool")
         self.assertNotIn("H6", rules(findings))
 
+    def test_licence_line_is_the_link_not_a_word_in_the_tagline(self):
+        lic = '<p align="center"><sub>license <a href="LICENSE">MIT</a></sub></p>'
+        tagline = "<strong>Does one thing well, for people who need it.</strong>"
+        about_licences = "<strong>Manages software licenses for a team.</strong>"
+        _, findings = readme_audit.audit(repo(GOOD.replace(tagline, about_licences)), stars=None, forced="tool")
+        self.assertEqual(findings, [])
+        no_line = GOOD.replace(tagline, about_licences).replace(lic + "\n", "")
+        _, findings = readme_audit.audit(repo(no_line), stars=None, forced="tool")
+        self.assertIn("H4", rules(findings))
+        badge = '<p align="center">\n  <a href="https://buymeacoffee.com/demo"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00"></a>\n</p>\n'
+        good = (
+            GOOD.replace(tagline, about_licences).replace(lic, badge + "\n" + lic).rstrip("\n")
+            + "\n\n## Support\n\n"
+            + badge
+        )
+        root = repo(good)
+        (root / ".github").mkdir()
+        (root / ".github/FUNDING.yml").write_text("buy_me_a_coffee: demo\n")
+        _, findings = readme_audit.audit(root, stars=None, forced="tool")
+        self.assertNotIn("H6", rules(findings))
+
+    def test_a_slug_with_license_in_it_is_not_the_licence_line(self):
+        lic = '<p align="center"><sub>license <a href="LICENSE">MIT</a></sub></p>'
+        slug = GOOD.replace(
+            'href=".github/workflows/ci.yml"', 'href="https://github.com/o/demo-license-manager/actions"'
+        )
+        slug = slug.replace(lic + "\n", "")
+        _, findings = readme_audit.audit(repo(slug), stars=None, forced="tool")
+        self.assertIn("H4", rules(findings))
+        for line in (
+            '<a href="docs/LICENSE.md">MIT</a>',
+            "[MIT](LICENSE)",
+            "<a href='COPYING'>GPL-3.0</a>",
+            '<img src="https://img.shields.io/github/license/o/demo">',
+        ):
+            text = GOOD.replace('<a href="LICENSE">MIT</a>', line)
+            _, findings = readme_audit.audit(repo(text), stars=None, forced="tool")
+            self.assertNotIn("H4", rules(findings), line)
+
+    def test_french_contributing_heading_counts(self):
+        _, findings = readme_audit.audit(
+            repo(GOOD.replace("## Contributing", "## Contribuer")), stars=None, forced="tool"
+        )
+        self.assertNotIn("S9", rules(findings))
+        _, findings = readme_audit.audit(repo(GOOD.replace("## Contributing", "## Notes")), stars=None, forced="tool")
+        self.assertIn("S9", rules(findings))
+
     def test_both_diagrams_with_versioned_sources(self):
         root = repo(GOOD.replace("docs/diagrams/functional", "docs/diagrams/flow"))
         self.assertIn("D1", rules(readme_audit.audit(root, stars=None, forced="tool")[1]))
@@ -134,6 +181,8 @@ class ReadmeAuditTest(unittest.TestCase):
         root = repo(GOOD)
         (root / "docs/diagrams/functional.svg").write_text("<svg>drawn by hand</svg>")
         self.assertIn("D3", rules(readme_audit.audit(root, stars=None, forced="tool")[1]))
+        png = GOOD.replace("functional.svg", "functional.png").replace("functional-dark.svg", "functional-dark.png")
+        self.assertNotIn("D1", rules(readme_audit.audit(repo(png), stars=None, forced="tool")[1]))
         _, findings = readme_audit.audit(repo(GOOD), stars=None, forced="private")
         self.assertNotIn("D1", rules(findings))
 
@@ -154,12 +203,117 @@ class ReadmeAuditTest(unittest.TestCase):
         (root / ".claude-plugin").mkdir()
         self.assertEqual(readme_audit.sitemap_diff(root, text), ([], []))
 
+    def test_comment_inside_the_sitemap_is_not_an_entry(self):
+        text = GOOD.replace("```text\nREADME.md", "<!-- one line per top-level entry -->\n```text\nREADME.md")
+        self.assertEqual(readme_audit.sitemap_diff(repo(text), text), ([], []))
+
+    def test_backend_repository_is_not_guessed_as_an_app(self):
+        root = Path(tempfile.mkdtemp()) / "ios-app_demo_backend"
+        root.mkdir()
+        self.assertNotEqual(readme_audit.profile_of(root, GOOD, None), "app")
+        app = Path(tempfile.mkdtemp()) / "ios-app_demo"
+        app.mkdir()
+        self.assertEqual(readme_audit.profile_of(app, GOOD, None), "app")
+
+    def test_image_inside_an_html_comment_is_not_checked(self):
+        text = GOOD.replace("**TL;DR**", '<!--\n<img src="docs/assets/none.png" alt="later">\n-->\n\n**TL;DR**')
+        _, findings = readme_audit.audit(repo(text), stars=None, forced="tool")
+        self.assertNotIn("V1", rules(findings))
+
+    def test_seo_fields(self):
+        meta = {
+            "description": "Demo tool for people who need it.",
+            "topics": ["a", "b", "c", "d", "e"],
+            "homepage": "",
+            "html_url": "https://github.com/o/demo",
+            "private": False,
+        }
+        self.assertEqual(readme_audit.seo(meta, None), [])
+        self.assertIn("G1", rules(readme_audit.seo(dict(meta, description=""), None)))
+        self.assertIn("G1", rules(readme_audit.seo(dict(meta, description="x" * 351), None)))
+        self.assertIn("G2", rules(readme_audit.seo(dict(meta, topics=["a"]), None)))
+        self.assertIn("G3", rules(readme_audit.seo(dict(meta, homepage="https://github.com/o/demo#readme"), None)))
+        declared = {"repository": {"description": meta["description"]}, "topics": ["a", "b", "c", "d", "e", "f"]}
+        self.assertIn("G4", rules(readme_audit.seo(meta, declared)))
+        # a private repository needs a description and topics, not 5 of them
+        self.assertEqual(readme_audit.seo(dict(meta, private=True, topics=["a"]), None), [])
+        self.assertIn("G2", rules(readme_audit.seo(dict(meta, private=True, topics=[]), None)))
+
+    def test_private_repository_svg_images(self):
+        # GitHub iOS app (2026-12-19): a private repository's SVGs do not load, PNG and shields badges do
+        text = GOOD.replace(
+            "**TL;DR**",
+            '<img src="docs/diagrams/a.svg" alt="A diagram of the parts">\n'
+            '<img src="https://github.com/o/demo/actions/workflows/ci.yml/badge.svg" alt="CI">\n\n**TL;DR**',
+        )
+        # GOOD itself carries a workflow badge and its two diagrams (light and dark SVG): two more V6 here
+        base = len(readme_audit.private_images(GOOD, private=True))
+        self.assertEqual(base, 5)
+        flagged = readme_audit.private_images(text, private=True)
+        self.assertEqual([f[1] for f in flagged], ["V6"] * (base + 2))
+        self.assertEqual(readme_audit.private_images(text, private=False), [])
+        png = '<img src="docs/diagrams/a.png" alt="A diagram"> <img src="https://img.shields.io/badge/CI-x-blue" alt="CI">'
+        self.assertEqual(readme_audit.private_images(png, private=True), [])
+        # dark source, GitHub's theme fragment, the raw host; not a shields URL that only links to github.com
+        more = (
+            '<picture><source media="(prefers-color-scheme: dark)" srcset="docs/d-dark.svg">'
+            '<img src="docs/d.png" alt="d"></picture>\n![d](docs/e.svg#gh-dark-mode-only)\n'
+            '<img src="https://raw.githubusercontent.com/o/demo/main/f.svg" alt="f">\n'
+            '<img src="https://img.shields.io/badge/x-y-blue.svg?link=https://github.com/o/demo" alt="x">'
+        )
+        flagged = [m for _, _, m in readme_audit.private_images(more, private=True)]
+        self.assertEqual(len(flagged), 3, flagged)
+
     def test_star_history_below_threshold(self):
         text = GOOD + "\n![Star history of o/demo](https://api.star-history.com/svg?repos=o/demo)\n\nStars over time.\n"
         _, findings = readme_audit.audit(repo(text), stars=0, forced="tool")
         self.assertIn("C1", rules(findings))
         _, findings = readme_audit.audit(repo(text), stars=500, forced="tool")
         self.assertNotIn("C1", rules(findings))
+
+    def test_seo_declared_settings_drift(self):
+        meta = {
+            "description": "Demo.",
+            "topics": ["a", "b", "c", "d", "e"],
+            "homepage": "https://example.com/",
+            "html_url": "https://github.com/o/demo",
+            "private": False,
+        }
+        same = {
+            "repository": {"description": "Demo.", "homepage": "https://example.com"},
+            "topics": ["e", "d", "c", "b", "a", "a"],
+        }  # order, duplicates and a trailing slash do not count
+        self.assertEqual(readme_audit.seo(meta, same), [])
+        for declared in (
+            {"repository": {"description": "Other."}},
+            {"repository": {"homepage": "https://x.test"}},
+            {"topics": ["a", "b", "c", "d", "z"]},
+        ):
+            self.assertIn("G4", rules(readme_audit.seo(meta, declared)), declared)
+        self.assertEqual(readme_audit.seo(dict(meta, private=True, description=""), None)[0][0], readme_audit.ORANGE)
+        # malformed values are reported, never raised
+        self.assertIn("G4", rules(readme_audit.seo(meta, {"repository": {"description": 3}, "topics": "a"})))
+        self.assertIn("G0", rules(readme_audit.seo({"description": 3, "topics": None}, None)))
+        self.assertIn("G0", rules(readme_audit.seo([], None)))
+
+    def test_github_slug_of_a_remote(self):
+        slug = readme_audit.github_slug
+        self.assertEqual(slug("https://github.com/o/r.git"), "o/r")
+        self.assertEqual(slug("git@github.com:o/r.git"), "o/r")
+        self.assertEqual(slug("http://local_proxy@127.0.0.1:41437/git/o/r"), "o/r")
+        self.assertIsNone(slug("https://gitlab.com/git/o/r"))
+        self.assertIsNone(slug("/srv/git/o/r"))
+
+    def test_malformed_repo_settings_is_a_finding(self):
+        root = repo(GOOD)
+        (root / ".github").mkdir()
+        (root / ".github/repo-settings.json").write_text("{not json")
+        meta = {"description": "Demo.", "topics": list("abcde"), "html_url": "https://github.com/o/demo"}
+        self.assertIn("G4", rules(readme_audit.seo_findings(root, meta)))
+
+    def test_multiline_comment_in_the_sitemap_is_not_an_entry(self):
+        text = GOOD.replace("```text\nREADME.md", "<!-- one line\nper entry -->\n```text\nREADME.md")
+        self.assertEqual(readme_audit.sitemap_diff(repo(text), text), ([], []))
 
     def test_synonym_section_names(self):
         text = GOOD.replace("## Quick start", "## Getting started")
