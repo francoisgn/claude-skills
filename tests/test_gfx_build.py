@@ -127,6 +127,25 @@ class BuildTest(unittest.TestCase):
         # 207 px de capture sur 828 px : échelle 4, donc image de 1656 px décalée de 200 px vers le haut.
         self.assertIn("width:1656px;margin-left:0px;margin-top:-200px", page)
 
+    def test_relative_project_and_out_give_absolute_page_paths(self) -> None:
+        # render.js ouvre « file:// » + html : un chemin relatif y est une URL invalide.
+        path = Path(self.tmp.name) / "set.json"
+        path.write_text(json.dumps(spec([{"items": [SHOT]}])), encoding="utf-8")
+        for args, out in (([], "build/appstore-gfx/set"), (["--out", "relative"], "relative")):
+            with self.subTest(args=args):
+                result = subprocess.run(
+                    [sys.executable, str(BUILD), str(path), "--project", ".", *args],
+                    cwd=self.project,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                manifest = json.loads((self.project / out / "manifest.json").read_text(encoding="utf-8"))
+                page = Path(manifest[0]["html"])
+                self.assertTrue(page.is_absolute(), page)
+                self.assertTrue(page.is_file(), page)
+
     def test_wall_is_the_same_for_the_same_seed(self) -> None:
         wall = {"type": "wall", "rows": 3, "cols": 2, "seed": 5}
         pages = []

@@ -181,7 +181,8 @@ def main() -> None:
     problems = check_sizes(spec)
     if problems:
         sys.exit("sizes:\n  " + "\n  ".join(problems))
-    out = args.out or args.project / "build" / "appstore-gfx" / args.spec.stem
+    # Absolu : render.js ouvre les pages du manifeste en « file:// ».
+    out = (args.out or args.project / "build" / "appstore-gfx" / args.spec.stem).resolve()
     pages = out / "pages"
     pages.mkdir(parents=True, exist_ok=True)
 
