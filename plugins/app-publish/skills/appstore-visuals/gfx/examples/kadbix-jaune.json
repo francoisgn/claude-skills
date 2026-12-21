@@ -1,0 +1,142 @@
+{
+ "_doc": "Kadbix, direction A « jaune » (2026-12-14, not retained by the owner; kept as a reference of the uniform template). Mock-up from the 414 px wide captures of the Kadbix repository: not publishable, the unlock capture is at the largest accessibility text size. Run with --project <clone of ios-app_kadbix_oss>.",
+ "theme": "jaune",
+ "fonts": [
+  {
+   "family": "Inter",
+   "pkg": "inter",
+   "weights": [
+    400,
+    600,
+    800
+   ]
+  }
+ ],
+ "icon": "docs/assets/icon/kadbix.png",
+ "captures_dir": "docs/assets/screenshots",
+ "captures": {
+  "vaults": "lot-022/iphone-vaults-light-fr.png",
+  "meta": "vault-meta/meta-iphone-light-fr.png",
+  "unlock": "lot-023/unlock-keyfile-chosen-fr.png",
+  "outline": "lot-020/iphone-opened-light.png",
+  "entry": "entry-dates/dates-iphone-light-fr.png",
+  "gen": "generator/generator-light-fr.png",
+  "phrase": "generator/generator-passphrase-light-fr.png",
+  "duo": "lot-022/duo-vaults-light-fr.png"
+ },
+ "series": {
+  "id": "capture",
+  "w": 1320,
+  "h": 2868,
+  "frames": [
+   {
+    "caption": "Vos clés.<br>Vos fichiers.",
+    "caption_style": "top:230px",
+    "items": [
+     {
+      "type": "html",
+      "html": "<div class=\"brand\"><img src=\"{icon}\">Kadbix</div>"
+     },
+     {
+      "type": "shot",
+      "src": "vaults",
+      "x": 150,
+      "y": 700,
+      "w": 1020,
+      "device": false
+     }
+    ]
+   },
+   {
+    "caption": "Sur iCloud Drive<br>ou sur l’iPhone",
+    "items": [
+     {
+      "type": "shot",
+      "src": "meta",
+      "x": 80,
+      "y": 640,
+      "w": 1160,
+      "device": false,
+      "crop_top": 55
+     }
+    ]
+   },
+   {
+    "caption": "Mot de passe<br>et fichier clé",
+    "items": [
+     {
+      "type": "shot",
+      "src": "unlock",
+      "x": 150,
+      "y": 640,
+      "w": 1020,
+      "device": false
+     }
+    ]
+   },
+   {
+    "caption": "Tout est rangé,<br>tout se retrouve",
+    "items": [
+     {
+      "type": "shot",
+      "src": "outline",
+      "x": 80,
+      "y": 640,
+      "w": 1160,
+      "device": false,
+      "crop_top": 45
+     }
+    ]
+   },
+   {
+    "caption": "Copié, puis effacé<br>en 1 minute",
+    "items": [
+     {
+      "type": "shot",
+      "src": "entry",
+      "x": 80,
+      "y": 640,
+      "w": 1160,
+      "device": false,
+      "crop_top": 45
+     }
+    ]
+   },
+   {
+    "caption": "Mots de passe<br>très forts",
+    "items": [
+     {
+      "type": "shot",
+      "src": "gen",
+      "x": 150,
+      "y": 640,
+      "w": 1020,
+      "device": false
+     }
+    ]
+   },
+   {
+    "caption": "Ou une phrase<br>à retenir",
+    "items": [
+     {
+      "type": "shot",
+      "src": "phrase",
+      "x": 150,
+      "y": 640,
+      "w": 1020,
+      "device": false
+     }
+    ]
+   },
+   {
+    "caption": "Rien d’autre<br>que vos coffres",
+    "items": [
+     {
+      "type": "html",
+      "html": "<div class=\"list\"><p><b>Aucun</b> compte<small>Vos fichiers .kdbx, là où vous les rangez.</small></p><p><b>Aucun</b> pistage<small>Ni statistiques, ni publicité.</small></p><p><b>Tout</b> est inclus<small>Toutes les fonctions, pour tout le monde.</small></p><p>Code <b>ouvert</b><small>Licence MPL-2.0, relisible par tous.</small></p></div>"
+     }
+    ]
+   }
+  ]
+ }
+}

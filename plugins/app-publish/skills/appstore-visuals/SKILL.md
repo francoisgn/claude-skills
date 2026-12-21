@@ -10,6 +10,14 @@ answering or producing anything: it holds Apple's specifications and review rule
 sources, what is free, what the best product pages do, the house rules and the pre-submission
 checklist. This file only says how to use it.
 
+| File | Holds |
+|---|---|
+| `referentiel.md` | Apple's sizes and rules with sources, what is free, benchmark, house rules, checklist |
+| `references/` | Graphic references: the three directions mocked up for Kadbix with the owner's verdicts (`README.md` there is the index). No image of another publisher is stored |
+| `capture.md` | How to capture the real screens: Debug capture mode, simulator commands, checks |
+| `gfx/` | Layout as data: `build.py`, `render.js`, `sizes.json` (Apple's sizes, dated), `themes/`, `examples/`, `FORMAT.md` (every key of a set file) |
+| `scripts/benchmark.py` | Contact sheets of other apps' live screenshots |
+
 Step 1 of the publication chain: `/app-publish:app-publish` gives the order, the gates and the shared tools.
 Before: where the app stands (`asc-state.py`: screenshot sets, placements already there). After: the listing
 texts (`appstore-listing`; captions, subtitle and keywords tell the same story), then the checks of
@@ -38,16 +46,18 @@ texts (`appstore-listing`; captions, subtitle and keywords tell the same story),
 2. **State**: what is online today and what the project already has (its own `docs/app-store/`,
    capture scripts, demo mode). Crédit Immo is the reference implementation of the whole chain:
    its repository (private), `docs/app-store/VISUELS.md` and `design/appstore/README.md`.
-3. **Storyboard first**: a table, one row per image, in display order: role (promise, feature,
+3. **Look, then propose**: open `references/` (and take fresh sheets of the app's competitors with
+   `scripts/benchmark.py`), then show the operator two or three directions as rendered sheets, not as words.
+4. **Storyboard first**: a table, one row per image, in display order: role (promise, feature,
    proof, privacy), caption, screen shown, light or dark, composition (framed, full-bleed,
    close-up, spanning two images). Check it against the majority rule (more than half show the
    app in use, per device and per language) and the house rules. The operator validates the
    storyboard before any image is produced.
-4. **Produce**: reuse the project's chain if it has one, else port Crédit Immo's (demo mode,
-   scripted captures, layout as data rendered to exact size, safe-area guard).
-5. **Check**: the reference's checklist (section 9), every language, every device; then the full
+5. **Produce**: capture the real screens (`capture.md`), then lay them out with `gfx/`; reuse the project's own
+   chain if it has one.
+6. **Check**: the reference's checklist (section 9), every language, every device; then the full
    verification of every placement against the local set, inherited placements included.
-6. **Archive** the published set with its version.
+7. **Archive** the published set with its version.
 
 ## Graphics tool (`gfx/`)
 
@@ -65,14 +75,29 @@ node "$G/render.js" <project root>/build/appstore-gfx/<set>                    #
 
 - Output goes to `<project>/build/appstore-gfx/<set>/` (`png/`: final images, opaque, exact size;
   `planches/`: review sheets, safe area drawn). Never committed.
+- `build.py` fails on a screenshot or asset size that is not Apple's (`sizes.json`, read on the date it carries:
+  re-read Apple's pages when it is more than three months old) and on a safe area that differs from Apple's.
 - `build.py` fails if half or fewer of the screenshots show the app in use (guideline 2.3.3: an image counts
   when it holds a `shot` or a `loupe`; `"in_use": true|false` on an image overrides), and prints the count.
 - `render.js` fails if an image did not load or if a block marked `"safe": true` leaves the safe area.
-- A theme is one CSS file in `gfx/themes/` (`nuit`: near-black, accent glow; an asset with `"class": "jaune"` flips to the brand yellow). A new art direction is a
-  new theme, not a fork of the scripts.
-- `gfx/examples/kadbix-nuit.json` is a complete set (8 dark screenshots, yellow header and search asset) to copy from.
-  The set file of a real project lives in that project, not here.
+- A theme is one CSS file in `gfx/themes/`: `nuit` (near-black, accent glow; an asset with `"class": "jaune"`
+  flips to the brand colour), `jaune` (uniform template, frameless cards), `papier` (editorial, enlarged details, a
+  capture spanning two images). A new art direction is a new theme, not a fork of the scripts.
+- `gfx/examples/` holds one complete set per theme (`kadbix-nuit.json` with the header and the search asset,
+  `kadbix-jaune.json`, `kadbix-papier.json`) to copy from; every key is in `gfx/FORMAT.md`. The set file of a real
+  project lives in that project, not here.
 - `loupe` coordinates are in pixels of the source capture; they move when the capture is retaken.
+
+## Benchmark
+
+```sh
+python3 "${CLAUDE_SKILL_DIR}/scripts/benchmark.py" "Flighty" "Things 3" --country fr --out <work folder>
+```
+
+One HTML sheet per app with its live screenshots in display order, and `index.json`. Needs `itunes.apple.com` and
+`is1-ssl.mzstatic.com` to `is5-ssl.mzstatic.com`; Apple answers 403 when calls come too fast (the script pauses
+between apps, a refused app is run again later). Other publishers' images: a work folder outside any repository
+(`~/agent-work/…`), never committed, never published, deleted after use.
 
 ## Upload (product page header and search results)
 

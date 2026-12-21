@@ -4,8 +4,8 @@ Source of truth for `readme-style` and `readme-audit.py`. Rule ids (H1, S2…) a
 from the operator's newest READMEs (Crédit Immo, HFR β, SoHo-agent-relay, gcp-inbox-butler, seed-box), audited on
 2026-12-19 across 22 repositories.
 
-Contents: §1 profiles · §2 header · §3 badges · §4 sections · §5 visuals and text · §6 source map · §7 conditional
-blocks · §8 language · §9 discoverability.
+Contents: §1 profiles · §2 header · §3 badges · §4 sections · §5 visuals and text (5b diagrams, 5c progress) ·
+§6 source map · §7 conditional blocks · §8 language · §9 discoverability.
 
 ## 1. Profiles
 
@@ -13,7 +13,7 @@ blocks · §8 language · §9 discoverability.
 |---|---|---|---|
 | **app** | iOS apps | full: banner, tagline + feature line, langs/licence line, badge table (3 rows), store links | Why, How it works, Features, Quick start, Source map, Contributing, License, Support |
 | **service / tool** | relay, seed-box, inbox-butler, soho-monitor | full, badges in one centered row | Why, How it works, Quick start, Configuration, Source map, Development, Contributing, License |
-| **library / harness** | belayline, claude-skills | full or compact, badges in one row | What it does, Quick start, Source map, Contributing, License |
+| **library / harness** | belayline, claude-skills | full or compact, badges in one row | What it does, How it works, Quick start, Source map, Contributing, License |
 | **private / ops** | dotfiles, butler, ops-shell, kb | compact: `# Name`, one-line purpose, no banner, no badge required | Source map, Install / Use, Secrets (where it applies) |
 
 A repository with no code on its default branch (README only, work on another branch) gets one line saying where
@@ -115,12 +115,12 @@ column.
 | # | English | French | Content |
 |---|---|---|---|
 | S1 | Why | Pourquoi | The problem, in the user's words |
-| S2 | How it works | Comment ça marche | Diagram + the same in text (§5); replaces "How it fits together", "Architecture" for readers |
+| S2 | How it works | Comment ça marche | The functional and the technical diagram, each followed by the same in text (§5b); replaces "How it fits together", "Architecture" for readers |
 | S3 | Features | Fonctionnalités | What it does today, not the roadmap |
 | S4 | Quick start | Démarrage rapide | Exact commands, replayed |
 | S5 | Configuration | Configuration | Optional |
 | S6 | Source map | Carte du code | §6 |
-| S7 | Progress | Avancement | Belayline `harness:` markers, owned by readme-update |
+| S7 | Progress | Avancement | When the project has milestones: the progress table of §5c, inside Belayline `harness:` markers when the harness generates it |
 | S8 | Development | Développement | Checks, tests, tooling |
 | S9 | Contributing | Contribuer | Points to CONTRIBUTING.md |
 | S10 | License | Licence | Licence and credits, trademark if any |
@@ -138,7 +138,7 @@ The operator's rule: *a visual is easier for a human, but the text must be there
 - **V2** a diagram or composite image is followed, in the same section, by a list or table carrying the same facts
   (boxes → rows, arrows → verbs). The "runs on multiple harnesses" card grid is the model: the image for the eye,
   the sentence and the command below it for the agent.
-- **V3** diagrams are SVG with a dark variant via `<picture>`, sources versioned (Excalidraw, per Belayline).
+- **V3** diagrams are SVG with a dark variant via `<picture>`, sources versioned: §5b.
 - **V4** screenshots show the current product; a screenshot that needs a device is an issue for the operator.
 - **V5** app store visuals: once an app is live, an optional strip `docs/assets/store-strip.png` made from the
   App Store screenshots (appstore-visuals output), placed after the TL;DR. Regenerate it at each appstore-release,
@@ -147,6 +147,60 @@ The operator's rule: *a visual is easier for a human, but the text must be there
   badges (seen on 2026-12-19: "?" boxes; JPEG/PNG and shields badges load; Safari loads all). The README shows PNG
   renders of the diagrams (2x, light and dark), the SVG and Excalidraw sources stay next to them; CI badges are static
   shields badges linked to the workflow until the repository is public. The audit checks it with `--seo`.
+
+## 5b. Architecture diagrams, from the first commit
+
+Every public profile (and a private repository with more than one component) gets two diagrams in "How it works"
+as soon as it exists: `/repo-bootstrap` writes them, `readme-audit` flags their absence (D1). Drawing them early is
+the point: they say what the project is before the code grows around a different idea.
+
+| | Functional: `docs/diagrams/functional.svg` | Technical: `docs/diagrams/architecture.svg` |
+|---|---|---|
+| Answers | who does what, and how the product reaches them | what it is made of and what it talks to |
+| Boxes | actors, steps of the user's path, checks along it | folders and files, CI, external services, other repositories |
+| Title | `NAME: how … reaches / works for …` | `NAME: what it is made of` |
+
+- **D1** both, each in a `<picture>` with its `-dark.svg` twin, each followed by its text (V2).
+  In a private repository the `<picture>` points at PNG renders of the same exports (V6), the SVGs stay as sources.
+- **D2** Excalidraw look: Excalifont, sketch strokes, fixed seeds, a pastel palette with dark twins; solid = in this
+  repository, dashed = outside it, said in a note under the title. Name what changes generically (`<plugin>`,
+  `<service>`): a diagram that lists every item is redrawn at each addition (same reason as SP5).
+- **D3** Sources versioned next to the exports in `docs/diagrams/`: `gen.py` (layout as code; edit this, never the
+  generated files), the scenes `NAME.excalidraw` and `NAME-dark.excalidraw` (they open on excalidraw.com), `render.py`,
+  and the exports `NAME.svg` / `NAME-dark.svg` (Excalifont embedded, no external URL, marker
+  `<!-- svg-source:excalidraw -->`).
+- **D4** Rendering: the tools are not committed. `assets/diagram-tools.sh DIR` builds them once (npm, esbuild);
+  then `python3 docs/diagrams/gen.py` and
+  `CHROME=<chrome> EXCALIDRAW_TOOLS=DIR python3 docs/diagrams/render.py docs/diagrams NAME NAME-dark …`.
+  Look at both renders before committing.
+- **D5** Updated in the same PR as the change it describes.
+
+## 5c. Progress table (when the project has milestones)
+
+The format of HFR β's "Where we are": a date, a table with one row per step or milestone, a 10-cell bar, a legend,
+then what is left with its issues.
+
+```markdown
+Progress on **2026-12-15**. One sentence on the phases; how a step's progress is counted; link to the roadmap.
+
+| | Step | Scope | Progress | Lots done |
+|---|---|---|---|---|
+| 🟢 | 🧱 **0** · Foundations | Repository, CI, agent rules | `██████████ done` | — |
+| 🟠 | 🏁 **M4** · Final version | Sync, notifications, App Store | `█████████░ 95 %` | 35 of 37 |
+| ⚪ | 🧪 **M5** · Evolutions | Options not taken yet | `░░░░░░░░░░ 4 %` | 1 of 26 |
+
+🟢 done · 🟠 in progress · ⚪ on hold. What is left of M4: LOT-161 ([#216](…)), then LOT-165 ([#220](…)).
+```
+
+- **P1** the date of the figures in bold on the first line; the counting rule said once (a lot is done when its
+  issue is closed as completed).
+- **P2** Step = an emoji, the id in bold, ` · `, a short name; Scope = one line.
+- **P3** Progress = a code span: 10 cells, `█` × floor(percent / 10) then `░`, a space, `N %` (`done` for a finished
+  phase without lots). Lots done = `N of M`, or `—`.
+- **P4** the legend line, then what is left of the current step, with issue links.
+- **P5** read from the tracker, never typed from memory: Belayline's `readme-progress.py` writes the block between its
+  `harness:` markers (bar format: Belayline #302); until it does, a script or the agent counts the issues and the
+  date says when.
 
 ## 6. Source map
 
@@ -200,8 +254,8 @@ The audit (rule C1) flags a star history below the threshold when `--stars` is g
 The README is half of what search and link previews read; the other half is the repository's own fields. Rules and
 how to choose the words: `/repo-bootstrap` §4b. The audit checks them with `--seo` (through `gh api`):
 
-- **D1** a description, at most 350 characters, keywords in the first 160 (a private repository: description only).
-- **D2** 5 to 15 topics on a public repository, at least one on a private one.
-- **D3** the website is a product, docs or store page, or none; never the repository itself (`…#readme`).
-- **D4** what `.github/repo-settings.json` declares is what GitHub shows; a difference means the settings job never
+- **G1** a description, at most 350 characters, keywords in the first 160 (a private repository: description only).
+- **G2** 5 to 15 topics on a public repository, at least one on a private one.
+- **G3** the website is a product, docs or store page, or none; never the repository itself (`…#readme`).
+- **G4** what `.github/repo-settings.json` declares is what GitHub shows; a difference means the settings job never
   applied it (Belayline: the `REPO_ADMIN_TOKEN` secret is missing), the operator's to fix.

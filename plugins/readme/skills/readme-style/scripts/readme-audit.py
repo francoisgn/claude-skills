@@ -141,6 +141,30 @@ def coffee(header, text, h2, handle, add):
             add(ORANGE, "H6", "Support section: the coffee badge, centered")
 
 
+DIAGRAMS = ("functional", "architecture")
+
+
+def diagrams(repo, text, add, check_files):
+    """D1/D3: the functional and the technical diagram, light and dark, with their versioned sources."""
+    for name in DIAGRAMS:
+        svg = f"docs/diagrams/{name}.svg"
+        dark = f"docs/diagrams/{name}-dark.svg"
+        if svg not in text or dark not in text:
+            add(ORANGE, "D1", f"no {name} diagram ({svg} with {dark} in a <picture>)")
+            continue
+        if not check_files:
+            continue
+        missing = [
+            f
+            for f in (svg, dark, f"docs/diagrams/{name}.excalidraw", "docs/diagrams/gen.py")
+            if not (repo / f).exists()
+        ]
+        if missing:
+            add(ORANGE, "D3", f"{name} diagram: missing {', '.join(missing)} (exports and sources are versioned)")
+        elif "svg-source:excalidraw" not in (repo / svg).read_text(errors="replace"):
+            add(ORANGE, "D3", f"{svg} is not an Excalidraw export (no svg-source:excalidraw marker)")
+
+
 def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool = True):
     readme = readme_of(repo)
     if readme is None:
@@ -186,6 +210,7 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
             add(RED, "H4", "license not shown in the header")
         if list(repo.glob("README.*.md")) and not re.search(r"English|Français|Deutsch|Español", header):
             add(ORANGE, "H4", "translations exist but no language line in the header")
+        diagrams(repo, text, add, check_files)
         handle = coffee_handle(repo) if check_files else None
         if handle:
             coffee(header, text, h2, handle, add)
@@ -260,30 +285,30 @@ def _url(value: str) -> str:
 
 
 def seo(meta, declared):
-    """D rules (repo-bootstrap §4b): GitHub's description, topics and website, and the repo-settings.json drift.
-    Malformed values are findings (D0 for GitHub's answer, D4 for the declared file), never exceptions."""
+    """G rules (repo-bootstrap §4b): GitHub's description, topics and website, and the repo-settings.json drift.
+    Malformed values are findings (G0 for GitHub's answer, G4 for the declared file), never exceptions."""
     if not isinstance(meta, dict):
-        return [(ORANGE, "D0", "GitHub answer is not a repository object: SEO not checked")]
+        return [(ORANGE, "G0", "GitHub answer is not a repository object: SEO not checked")]
     desc, topics = _text(meta.get("description") or ""), meta.get("topics") or []
     if desc is None or not isinstance(topics, list) or not all(isinstance(t, str) for t in topics):
-        return [(ORANGE, "D0", "GitHub answer has an unexpected description or topics: SEO not checked")]
+        return [(ORANGE, "G0", "GitHub answer has an unexpected description or topics: SEO not checked")]
     out = []
     if not desc:
-        out.append((RED if not meta.get("private") else ORANGE, "D1", "no repository description"))
+        out.append((RED if not meta.get("private") else ORANGE, "G1", "no repository description"))
     elif len(desc) > 350:
-        out.append((ORANGE, "D1", f"description of {len(desc)} characters (350 max, keywords in the first 160)"))
+        out.append((ORANGE, "G1", f"description of {len(desc)} characters (350 max, keywords in the first 160)"))
     if meta.get("private"):
         if not topics:
-            out.append((ORANGE, "D2", "no topics (the operator's own search)"))
+            out.append((ORANGE, "G2", "no topics (the operator's own search)"))
     elif not 5 <= len(topics) <= 15:
-        out.append((ORANGE, "D2", f"{len(topics)} topics, expected 5 to 15"))
+        out.append((ORANGE, "G2", f"{len(topics)} topics, expected 5 to 15"))
     home = _text(meta.get("homepage") or "") or ""
     if home and _url(home.split("#")[0]) == _url(meta.get("html_url") or ""):
-        out.append((ORANGE, "D3", "website is the repository itself: a product, docs or store page, or none"))
+        out.append((ORANGE, "G3", "website is the repository itself: a product, docs or store page, or none"))
     if declared is None:
         return out
     if not isinstance(declared, dict) or not isinstance(declared.get("repository") or {}, dict):
-        return out + [(RED, "D4", ".github/repo-settings.json is not an object with a `repository` object")]
+        return out + [(RED, "G4", ".github/repo-settings.json is not an object with a `repository` object")]
     repo_fields = declared.get("repository") or {}
     want_desc, want_home, want_topics = (
         repo_fields.get("description"),
@@ -291,26 +316,26 @@ def seo(meta, declared):
         declared.get("topics"),
     )
     if want_desc is not None and _text(want_desc) != desc:
-        out.append((RED, "D4", "description differs from .github/repo-settings.json (not applied?)"))
+        out.append((RED, "G4", "description differs from .github/repo-settings.json (not applied?)"))
     if want_topics is not None:
         if not isinstance(want_topics, list) or not all(isinstance(t, str) for t in want_topics):
-            out.append((RED, "D4", "topics of .github/repo-settings.json are not a list of strings"))
+            out.append((RED, "G4", "topics of .github/repo-settings.json are not a list of strings"))
         elif set(want_topics) != set(topics):  # as repo-settings.py compares them
-            out.append((RED, "D4", "topics differ from .github/repo-settings.json (not applied?)"))
+            out.append((RED, "G4", "topics differ from .github/repo-settings.json (not applied?)"))
     if want_home is not None and (_text(want_home) is None or _url(_text(want_home)) != _url(home)):
-        out.append((RED, "D4", "website differs from .github/repo-settings.json (not applied?)"))
+        out.append((RED, "G4", "website differs from .github/repo-settings.json (not applied?)"))
     return out
 
 
 def seo_findings(repo: Path, meta) -> list:
-    """D rules for one repository, reading its .github/repo-settings.json (a malformed file is a D4)."""
+    """G rules for one repository, reading its .github/repo-settings.json (a malformed file is a G4)."""
     settings = repo / ".github/repo-settings.json"
     declared = None
     if settings.exists():
         try:
             declared = json.loads(settings.read_text(encoding="utf-8"))
         except (ValueError, OSError) as err:
-            return seo(meta, None) + [(RED, "D4", f".github/repo-settings.json unreadable: {err}")]
+            return seo(meta, None) + [(RED, "G4", f".github/repo-settings.json unreadable: {err}")]
     return seo(meta, declared)
 
 
@@ -386,7 +411,7 @@ def main() -> int:
     parser.add_argument("--profile", choices=["app", "tool", "lib", "ops"])
     parser.add_argument("--sitemap", action="store_true")
     parser.add_argument("--no-files", action="store_true", help="skip the local image existence check")
-    parser.add_argument("--seo", action="store_true", help="D rules: description, topics, website through `gh api`")
+    parser.add_argument("--seo", action="store_true", help="G rules: description, topics, website through `gh api`")
     args = parser.parse_args()
 
     if args.sitemap:
@@ -405,7 +430,7 @@ def main() -> int:
         for repo, _, findings in results:
             meta = github_meta(repo)
             if meta is None:
-                findings.append((ORANGE, "D0", "GitHub fields not read (no remote, gh or network): SEO not checked"))
+                findings.append((ORANGE, "G0", "GitHub fields not read (no remote, gh or network): SEO not checked"))
                 continue
             findings += seo_findings(repo, meta)
             readme = readme_of(repo)
@@ -419,7 +444,7 @@ def main() -> int:
         for level, rule, msg in findings:
             print(f"  {level} {rule:4} {msg}")
     else:
-        groups = ["H", "B", "S", "V", "M", "D", "R", "C", "L"]
+        groups = ["H", "B", "S", "V", "M", "D", "G", "R", "C", "L"]
         print("| Repository | Profile | 🔴 | 🟠 | " + " | ".join(groups) + " |")
         print("|---|---|---|---|" + "---|" * len(groups))
         for repo, prof, findings in results:

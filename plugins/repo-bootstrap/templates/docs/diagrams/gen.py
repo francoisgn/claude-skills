@@ -161,6 +161,25 @@ class Scene:
         }
 
 
+def functional(dark):
+    """The user's path: who does what, step by step. Replace these placeholder steps with the product's real ones."""
+    s = Scene(dark)
+    s.text(40, 20, "{{NAME}}: how it works for its users", size=30)
+    s.note(40, 64, "solid: in this repository · dashed: outside it")
+
+    s.frame(40, 110, 300, 200, "Who")
+    who = s.box(60, 170, 260, 90, "a user with\na need", fill="claude")
+    s.frame(400, 110, 880, 200, "{{NAME}}")
+    step1 = s.box(420, 170, 250, 90, "1. first step", fill="blue")
+    step2 = s.box(720, 170, 250, 90, "2. the work", fill="green")
+    step3 = s.box(1010, 170, 250, 90, "3. the result", fill="teal")
+
+    s.arrow([(320, 215), (420, 215)], start=who, end=step1)
+    s.arrow([(670, 215), (720, 215)], start=step1, end=step2)
+    s.arrow([(970, 215), (1010, 215)], start=step2, end=step3)
+    return s.doc()
+
+
 def architecture(dark):
     """Who calls what. Replace these placeholder boxes with the project's real parts."""
     s = Scene(dark)
@@ -181,7 +200,7 @@ def architecture(dark):
     return s.doc()
 
 
-SCENES = (("architecture", architecture),)
+SCENES = (("functional", functional), ("architecture", architecture))
 
 
 def main():

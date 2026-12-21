@@ -16,6 +16,7 @@ Niveau de preuve, noté sur chaque affirmation qui n'est pas une règle d'Apple 
 | **[S]** | Analyse publiée par un tiers, lue de seconde main ; **[V]** si l'auteur vend de l'outillage ASO |
 | **[B]** | Constaté sur les séries de 20 apps, téléchargées le 14/12/2026 (section 6.2) |
 | **[CI]** | Acquis de Crédit Immo (1.0.0 et 1.1.0) |
+| **[K]** | Retours de François sur les maquettes de Kadbix, 14 au 15/12/2026 (planches : `references/directions/`) |
 
 ## 1. L'essentiel
 
@@ -289,8 +290,18 @@ d'une légende.
 | Aperçu vidéo | Seulement s'il montre ce qu'une image ne montre pas ; à tester avant de généraliser | Résultat contraire publié par Apple |
 | En-tête, recherche | Marque et promesse dans la zone sûre, décor hors zone | Rognage par Apple |
 | Charte | Une seule, de l'icône aux captures | Conseil d'Apple |
+| En-tête et recherche : composition | Un élément de marque géant qui sort du cadre, un fond texturé, **un** appareil net (pas deux estompés), le bloc de marque dans la zone sûre | Version « petit logo et deux téléphones estompés » jugée « pas assez travaillée, pas assez impactante » [K] |
+| Résultat de recherche : lisibilité | Un titre lisible en vignette et le gros plan du chiffre qui vend l'écran, plutôt qu'un téléphone entier illisible | Idem [K] |
+| En-tête et recherche : couleur | La couleur de la marque, même au-dessus d'une série sombre | Variante jaune préférée à la variante nuit pour les deux [K] |
+| Capture hors gabarit | Une capture en grande taille de texte ne se met pas dans un cadre d'appareil : la montrer en gros plans, ou la refaire | Image « mot de passe + fichier clé » jugée « ratée » [K] |
+| Contenu des captures | Relire chaque capture pour un nom de tiers ou une URL visible, pas seulement les légendes | « KeePass » et « eff.org » visibles dans les maquettes de Kadbix, relevés en revue [K] |
+| Choix d'une direction | Proposer trois directions rendues en planches avant de produire ; l'opérateur en retient une | Kadbix : trois directions, « nuit » retenue [K] |
 
 ## 8. Production
+
+Dans ce skill : les tailles sous forme vérifiable (`gfx/sizes.json`), la mise en page en données
+(`gfx/`, format dans `gfx/FORMAT.md`), la méthode de capture (`capture.md`), les planches d'autres fiches
+(`scripts/benchmark.py`) et les références graphiques (`references/`).
 
 Chaîne éprouvée sur Crédit Immo [CI], à reprendre telle quelle :
 

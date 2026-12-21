@@ -31,6 +31,13 @@
 ## How it works
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/functional-dark.svg">
+  <img alt="How {{NAME}} works for its users: TODO describe every actor, step and arrow in one sentence" src="docs/diagrams/functional.svg">
+</picture>
+
+1. TODO: the user's path, one line per arrow of the functional diagram.
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.svg">
   <img alt="Architecture of {{NAME}}: TODO describe every box and arrow of the diagram in one sentence" src="docs/diagrams/architecture.svg">
 </picture>

@@ -19,8 +19,8 @@ before writing; it is the source of truth. Ideas taken from other projects, and 
 1. **Audit first.** `python3 ${CLAUDE_PLUGIN_ROOT}/skills/readme-style/scripts/readme-audit.py <repo>` (several repos: one table, the drift
    view). It lists every gap with its rule id (H1…, S1…). Add `--stars N` (from
    `gh api repos/OWNER/REPO --jq .stargazers_count`) so the star-history rule can be judged, and `--seo` for the
-   repository's description, topics and website (rules D1–D4, house-style §9; the rules themselves are
-   `/repo-bootstrap` §4b). A D4 means `.github/repo-settings.json` was never applied: say so in the report.
+   repository's description, topics and website (rules G1–G4, house-style §9; the rules themselves are
+   `/repo-bootstrap` §4b). A G4 means `.github/repo-settings.json` was never applied: say so in the report.
 2. **Pick the profile** (house-style §1): app, service/tool, library/harness, private/ops. The profile decides which
    header blocks and sections are expected; a private ops repo gets the short form, not a showcase.
 3. **Read the facts, never recall them.** Badges come from the manifests and workflows (versions, licence SPDX id,
@@ -40,7 +40,9 @@ before writing; it is the source of truth. Ideas taken from other projects, and 
    preview): say so in the report.
 6. **Visuals with text.** Each banner, diagram or screenshot gets alt text that says what it shows, and the section
    carries the same information as text (list or table) next to it. A missing visual is an issue for the operator
-   ("banner to make"), never an invented image.
+   ("banner to make"), never an invented image. Diagrams (house-style §5b): a functional and a technical one in
+   "How it works", Excalidraw look, sources and exports versioned in `docs/diagrams/`; missing ones are drawn now
+   (`assets/diagram-tools.sh` builds the renderer). A progress table, when the project has milestones, follows §5c.
 7. **Source map.** Between `<!-- readme:begin sitemap -->` and `<!-- readme:end sitemap -->`, one line per top-level
    entry; `readme-audit.py --sitemap <repo>` prints the entries missing or gone. Describe what a folder is for, not
    its file list.

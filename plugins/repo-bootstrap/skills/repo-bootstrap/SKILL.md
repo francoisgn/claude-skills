@@ -64,7 +64,7 @@ Read the dry run (`write` / `skip`), then run it without `--dry-run`. It writes:
 | File | What to finish by hand |
 |---|---|
 | `README.md` | the skeleton of the standard: replace every `TODO`; badges for the real stack (language and version, main API, protocol) in the same shields.io style; a "Part / Use / State" table with RAG states; one `###` per feature in Quick start with a command and its output |
-| `docs/diagrams/gen.py` | the architecture scene (layout as code, Excalifont, fixed seeds, light and dark); add scenes to `SCENES` (e.g. a request path, a safety model) |
+| `docs/diagrams/gen.py` | the two scenes of house style §5b, as layout code (Excalifont, fixed seeds, light and dark): `functional` (who does what, the user's path) and `architecture` (folders, CI, external services); generic names for what changes; more scenes in `SCENES` if useful |
 | `docs/diagrams/render.py` | nothing: exports each scene to a self-contained SVG |
 | `docs/assets/header.svg`, `social-preview.html` | the mascot (`#mascot`, a pixel character for the project, same in both files), icons if wanted; keep the frame, the palette and the embedded JetBrains Mono |
 | `docs/assets/src/render-visuals.sh`, `docs/assets/src/README.md` | nothing (how to render) |
@@ -79,11 +79,12 @@ passes its audit except the source map, finished by hand.
 ```sh
 CHROME=<chrome or chromium binary> docs/assets/src/render-visuals.sh      # header.png 2560x720, social-preview.png
 python3 docs/diagrams/gen.py
-EXCALIDRAW_TOOLS=$HOME/.cache/excalidraw-tools CHROME=… python3 docs/diagrams/render.py docs/diagrams architecture architecture-dark
-for n in architecture architecture-dark; do python3 .harness/scripts/diagrams-render.py --stamp "$n"; done
+EXCALIDRAW_TOOLS=$HOME/.cache/excalidraw-tools CHROME=… python3 docs/diagrams/render.py docs/diagrams \
+  functional functional-dark architecture architecture-dark
+for n in functional functional-dark architecture architecture-dark; do python3 .harness/scripts/diagrams-render.py --stamp "$n"; done
 ```
 
-The Excalidraw tools folder is built once with Node.js (`docs/assets/src/README.md`). In a cloud session the
+The Excalidraw tools folder is built once with Node.js (`docs/assets/src/README.md`, or the readme plugin's `assets/diagram-tools.sh DIR`). Both diagrams are drawn now, from the first commit, with the real parts: the sources (`gen.py`, `.excalidraw`) and the exports (`.svg`) are committed together. In a cloud session the
 container's Chromium works (`/opt/pw-browsers/chromium-*/chrome-linux64/chrome`). **Look at every PNG and SVG**
 before committing: text overflow, overlapping boxes, dark variant readable. An arrow must not cross a box.
 
@@ -103,7 +104,7 @@ GitHub search, Google and link previews read the same few fields. All of them, e
 | Licence | a `LICENSE` file at the root, so GitHub detects it (licence filter, sidebar) | `LICENSE` |
 | Releases | a tag and a release per version once something ships (the sidebar and search show them) | `/release` |
 
-Check an existing repository with `readme-audit.py --seo` (`/readme:readme-style`, rules D1–D4).
+Check an existing repository with `readme-audit.py --seo` (`/readme:readme-style`, rules G1–G4).
 Without Belayline (no `harness.yml` to apply the settings), give the operator the commands instead of running them:
 `gh api -X PATCH repos/<o>/<r> -f description=… -f homepage=…` and
 `gh api -X PUT repos/<o>/<r>/topics --input <(jq -n '{names: […]}')`.
