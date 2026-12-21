@@ -13,7 +13,7 @@ checklist. This file only says how to use it.
 | File | Holds |
 |---|---|
 | `referentiel.md` | Apple's sizes and rules with sources, what is free, benchmark, house rules, checklist |
-| `references/` | Graphic references: the three directions mocked up for Kadbix with the owner's verdicts, twenty live product pages (`README.md` there is the index) |
+| `references/` | Graphic references: the three directions mocked up for Kadbix with the owner's verdicts (`README.md` there is the index). No image of another publisher is stored |
 | `capture.md` | How to capture the real screens: Debug capture mode, simulator commands, checks |
 | `gfx/` | Layout as data: `build.py`, `render.js`, `sizes.json` (Apple's sizes, dated), `themes/`, `examples/`, `FORMAT.md` (every key of a set file) |
 | `scripts/benchmark.py` | Contact sheets of other apps' live screenshots |
@@ -96,8 +96,8 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/benchmark.py" "Flighty" "Things 3" --countr
 
 One HTML sheet per app with its live screenshots in display order, and `index.json`. Needs `itunes.apple.com` and
 `is1-ssl.mzstatic.com` to `is5-ssl.mzstatic.com`; Apple answers 403 when calls come too fast (the script pauses
-between apps, a refused app is run again later). Other publishers' images: private reference, never committed
-outside `references/benchmark/`, never published.
+between apps, a refused app is run again later). Other publishers' images: a work folder outside any repository
+(`~/agent-work/…`), never committed, never published, deleted after use.
 
 ## Upload (product page header and search results)
 
