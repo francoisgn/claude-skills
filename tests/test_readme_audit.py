@@ -181,6 +181,8 @@ class ReadmeAuditTest(unittest.TestCase):
         root = repo(GOOD)
         (root / "docs/diagrams/functional.svg").write_text("<svg>drawn by hand</svg>")
         self.assertIn("D3", rules(readme_audit.audit(root, stars=None, forced="tool")[1]))
+        png = GOOD.replace("functional.svg", "functional.png").replace("functional-dark.svg", "functional-dark.png")
+        self.assertNotIn("D1", rules(readme_audit.audit(repo(png), stars=None, forced="tool")[1]))
         _, findings = readme_audit.audit(repo(GOOD), stars=None, forced="private")
         self.assertNotIn("D1", rules(findings))
 

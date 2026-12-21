@@ -149,8 +149,11 @@ def diagrams(repo, text, add, check_files):
     for name in DIAGRAMS:
         svg = f"docs/diagrams/{name}.svg"
         dark = f"docs/diagrams/{name}-dark.svg"
-        if svg not in text or dark not in text:
-            add(ORANGE, "D1", f"no {name} diagram ({svg} with {dark} in a <picture>)")
+        shown = any(
+            f"docs/diagrams/{name}{x}" in text and f"docs/diagrams/{name}-dark{x}" in text for x in (".svg", ".png")
+        )
+        if not shown:  # a private repository shows PNG renders of the same exports (V6)
+            add(ORANGE, "D1", f"no {name} diagram ({svg} with {dark}, or their PNG renders, in a <picture>)")
             continue
         if not check_files:
             continue
