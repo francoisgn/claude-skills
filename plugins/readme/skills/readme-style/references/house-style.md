@@ -139,17 +139,18 @@ The operator's rule: *a visual is easier for a human, but the text must be there
 - **V2** a diagram or composite image is followed, in the same section, by a list or table carrying the same facts
   (boxes → rows, arrows → verbs). The "runs on multiple harnesses" card grid is the model: the image for the eye,
   the sentence and the command below it for the agent.
-- **V3** diagrams are SVG with a dark variant via `<picture>`, sources versioned: §5b.
+- **V3** diagrams are SVG with a dark variant via `<picture>` (private repository: V6), sources versioned: §5b.
 - **V4** screenshots show the current product; a screenshot that needs a device is an issue for the operator.
 - **V5** app store visuals: once an app is live, an optional strip `docs/assets/store-strip.png` made from the
   App Store screenshots (appstore-visuals output), placed after the TL;DR. Regenerate it at each appstore-release,
   or leave it out: a stale strip is worse than none. Before release, the banner alone.
-- **V6** private repository: the GitHub iOS app does not load SVGs from the repository nor GitHub's own workflow
-  badges (seen on 2026-12-19: "?" boxes; JPEG/PNG and shields badges load; Safari loads all). The README shows PNG
-  renders of the diagrams (2x, light and dark), the SVG and Excalidraw sources stay next to them; CI badges are static
-  shields badges linked to the workflow's runs page (B2) until the repository is public. The rule holds for every
-  Markdown page, not only the root README: a sub-folder README or a doc opens in the same app. The audit checks every
-  tracked `.md` with `--seo`.
+- **V6** private repository, read in the GitHub iOS app: every image is a plain `<img>` (or Markdown `![]()`) on a PNG or
+  JPEG, never a `<picture>`. Tested in the app on 2026-12-22, same README and same PNG: `<picture>` stays a "?" box
+  (relative path, `width="100%"` or absolute URL), a plain `<img>` and Markdown load. So: one 2x PNG of the light
+  export, which has its own background and reads in dark mode too; the SVG (light and dark) and Excalidraw sources stay
+  next to it. SVGs and GitHub's own workflow badges showed "?" boxes on 2026-12-19, not isolated from `<picture>` since:
+  PNG and static shields badges (linked to the workflow's runs page, B2) stay the safe form. The rule holds for every
+  Markdown page; the audit checks every tracked `.md` with `--seo`. Public repositories are not tested.
 
 ## 5b. Architecture diagrams, from the first commit
 
@@ -164,7 +165,7 @@ the point: they say what the project is before the code grows around a different
 | Title | `NAME: how … reaches / works for …` | `NAME: what it is made of` |
 
 - **D1** both, each in a `<picture>` with its `-dark.svg` twin, each followed by its text (V2).
-  In a private repository the `<picture>` points at PNG renders of the same exports (V6), the SVGs stay as sources.
+  In a private repository: a plain `<img>` on a PNG render of the light export (V6), the SVGs stay as sources.
 - **D2** Excalidraw look: Excalifont, sketch strokes, fixed seeds, a pastel palette with dark twins; solid = in this
   repository, dashed = outside it, said in a note under the title. Name what changes generically (`<plugin>`,
   `<service>`): a diagram that lists every item is redrawn at each addition (same reason as SP5).

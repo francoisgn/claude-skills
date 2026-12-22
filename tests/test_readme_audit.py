@@ -263,9 +263,9 @@ class ReadmeAuditTest(unittest.TestCase):
             '<img src="docs/diagrams/a.svg" alt="A diagram of the parts">\n'
             '<img src="https://github.com/o/demo/actions/workflows/ci.yml/badge.svg" alt="CI">\n\n**TL;DR**',
         )
-        # GOOD itself carries a workflow badge and its two diagrams (light and dark SVG): two more V6 here
+        # GOOD itself carries a workflow badge and its two diagrams (<picture>, light and dark SVG)
         base = len(readme_audit.private_images(GOOD, private=True))
-        self.assertEqual(base, 5)
+        self.assertEqual(base, 7)
         flagged = readme_audit.private_images(text, private=True)
         self.assertEqual([f[1] for f in flagged], ["V6"] * (base + 2))
         self.assertEqual(readme_audit.private_images(text, private=False), [])
@@ -279,7 +279,13 @@ class ReadmeAuditTest(unittest.TestCase):
             '<img src="https://img.shields.io/badge/x-y-blue.svg?link=https://github.com/o/demo" alt="x">'
         )
         flagged = [m for _, _, m in readme_audit.private_images(more, private=True)]
-        self.assertEqual(len(flagged), 3, flagged)
+        self.assertEqual(len(flagged), 4, flagged)
+        # a <picture> fails in the app even with PNGs only; a commented one is no image
+        picture = '<picture><source srcset="docs/d-dark.png"><img src="docs/d.png" alt="d"></picture>'
+        flagged = [m for _, _, m in readme_audit.private_images(picture, private=True)]
+        self.assertEqual(len(flagged), 1, flagged)
+        self.assertIn("<picture>", flagged[0])
+        self.assertEqual(readme_audit.private_images(f"<!-- {picture} -->", private=True), [])
 
     def test_private_images_on_every_markdown_page(self):
         # A sub-folder README or a doc opens in the iOS app like the root README (V6)

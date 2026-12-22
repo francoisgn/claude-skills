@@ -163,11 +163,9 @@ def diagrams(repo, text, add, check_files):
     for name in DIAGRAMS:
         svg = f"docs/diagrams/{name}.svg"
         dark = f"docs/diagrams/{name}-dark.svg"
-        shown = any(
-            f"docs/diagrams/{name}{x}" in text and f"docs/diagrams/{name}-dark{x}" in text for x in (".svg", ".png")
-        )
-        if not shown:  # a private repository shows PNG renders of the same exports (V6)
-            add(ORANGE, "D1", f"no {name} diagram ({svg} with {dark}, or their PNG renders, in a <picture>)")
+        # a private repository shows a PNG render of the light export, without <picture> (V6)
+        if not ((svg in text and dark in text) or f"docs/diagrams/{name}.png" in text):
+            add(ORANGE, "D1", f"no {name} diagram ({svg} with {dark} in a <picture>, or a PNG <img> if private)")
             continue
         if not check_files:
             continue
@@ -363,11 +361,20 @@ def seo_findings(repo: Path, meta) -> list:
 
 
 def private_images(text: str, private: bool):
-    """V6: in a private repository the GitHub iOS app shows no SVG from the repository or from github.com."""
+    """V6: in a private repository, plain <img> on PNG/JPEG: the GitHub iOS app does not load a <picture>."""
     if not private:
         return []
     out = []
     stripped = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    for block in re.findall(r"<picture\b.*?</picture>", stripped, re.DOTALL | re.IGNORECASE):
+        src = next((s for _, s, _ in images(block)), "?")
+        out.append(
+            (
+                ORANGE,
+                "V6",
+                f"private repository, <picture> around {src!r} does not load in the GitHub iOS app: plain <img>",
+            )
+        )
     sources = [src for _, src, _ in images(text)]
     sources += [
         s.split()[0] for m in re.finditer(r'srcset="([^"]+)"', stripped) for s in m.group(1).split(",") if s.strip()
@@ -383,7 +390,7 @@ def private_images(text: str, private: bool):
                 (
                     ORANGE,
                     "V6",
-                    f"private repository, {what} {src!r} does not load in the GitHub iOS app: PNG, or a static shields badge",
+                    f"private repository, {what} {src!r} may not load in the GitHub iOS app: PNG, or a static shields badge",
                 )
             )
     return out
