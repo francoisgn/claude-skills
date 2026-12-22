@@ -25,7 +25,7 @@ GOOD = """<p align="center">
 <p align="center"><sub>license <a href="LICENSE">MIT</a></sub></p>
 
 <p align="center">
-  <a href=".github/workflows/ci.yml"><img alt="CI" src="https://github.com/o/demo/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/o/demo/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/o/demo/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
 **TL;DR**: a demo.
@@ -185,6 +185,23 @@ class ReadmeAuditTest(unittest.TestCase):
         self.assertNotIn("D1", rules(readme_audit.audit(repo(png), stars=None, forced="tool")[1]))
         _, findings = readme_audit.audit(repo(GOOD), stars=None, forced="private")
         self.assertNotIn("D1", rules(findings))
+
+    def test_ci_badge_links_the_runs_page_not_the_yaml(self):
+        runs = '<a href="https://github.com/o/demo/actions/workflows/ci.yml"><img alt="CI"'
+        self.assertIn(runs, GOOD)
+        for link in (".github/workflows/ci.yml", "https://github.com/o/demo/blob/main/.github/workflows/ci.yml"):
+            with self.subTest(link=link):
+                text = GOOD.replace(runs, f'<a href="{link}"><img alt="CI"')
+                _, findings = readme_audit.audit(repo(text), stars=None, forced="tool")
+                self.assertIn("B2", rules(findings))
+        badge = "[![CI](https://github.com/o/demo/actions/workflows/ci.yml/badge.svg)]"
+        md = GOOD.replace(
+            runs + ' src="https://github.com/o/demo/actions/workflows/ci.yml/badge.svg"></a>',
+            badge + "(.github/workflows/ci.yml)",
+        )
+        self.assertNotEqual(md, GOOD)
+        self.assertIn("B2", rules(readme_audit.audit(repo(md), stars=None, forced="tool")[1]))
+        self.assertNotIn("B2", rules(readme_audit.audit(repo(GOOD), stars=None, forced="tool")[1]))
 
     def test_title_first_and_bare_badges_are_flagged(self):
         text = "# Demo\n\n![CI](https://img.shields.io/badge/ci-ok-green)\n\n" + GOOD.split("**TL;DR**", 1)[1]
