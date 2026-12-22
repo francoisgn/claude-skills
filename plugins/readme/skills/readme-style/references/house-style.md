@@ -150,7 +150,8 @@ The operator's rule: *a visual is easier for a human, but the text must be there
   export, which has its own background and reads in dark mode too; the SVG (light and dark) and Excalidraw sources stay
   next to it. SVGs and GitHub's own workflow badges showed "?" boxes on 2026-12-19, not isolated from `<picture>` since:
   PNG and static shields badges (linked to the workflow's runs page, B2) stay the safe form. The rule holds for every
-  Markdown page; the audit checks every tracked `.md` with `--seo`. Public repositories are not tested.
+  Markdown page; the audit checks every tracked `.md` with `--seo`. Public repositories keep
+  `<picture>` and SVG: both load in the app (checked the same day on this repository's README).
 
 ## 5b. Architecture diagrams, from the first commit
 
