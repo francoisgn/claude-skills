@@ -94,8 +94,9 @@ because it stands alone (the banner leans on the README under it).
 - **B1 layout.** app: a centered `<table>` with rows `BUILD & SECURITY`, `STACK`, `PROJECT` (labels in `<sub><b>`),
   as Crédit Immo. Others: one `<p align="center">` row, at most 8 badges. Never bare Markdown badges on their own
   lines (left-aligned, one per line on mobile).
-- **B2 every badge links to its evidence**: the workflow, the manifest line, the licence file, the doc. A badge
-  without a link is decoration.
+- **B2 every badge links to its evidence**: the CI badge to the workflow's runs page,
+  `https://github.com/<owner>/<repo>/actions/workflows/<file>` (the results, never the YAML file), the manifest line,
+  the licence file, the doc. A badge without a link is decoration.
 - **B3 live where it can be**: CI = the workflow's own `actions/workflows/<file>/badge.svg` (one form for every
   repository, not the shields `github/actions/workflow/status` variant); release = `shields/github/v/release`;
   coverage only from a live source, never a hand-typed number.
@@ -146,7 +147,7 @@ The operator's rule: *a visual is easier for a human, but the text must be there
 - **V6** private repository: the GitHub iOS app does not load SVGs from the repository nor GitHub's own workflow
   badges (seen on 2026-12-19: "?" boxes; JPEG/PNG and shields badges load; Safari loads all). The README shows PNG
   renders of the diagrams (2x, light and dark), the SVG and Excalidraw sources stay next to them; CI badges are static
-  shields badges linked to the workflow until the repository is public. The audit checks it with `--seo`.
+  shields badges linked to the workflow's runs page (B2) until the repository is public. The audit checks it with `--seo`.
 
 ## 5b. Architecture diagrams, from the first commit
 

@@ -12,7 +12,7 @@
 {{COFFEE_TOP}}<p align="center"><sub>English &nbsp;|&nbsp; license <a href="LICENSE">{{LICENSE}}</a></sub></p>
 
 <p align="center">
-  <a href=".github/workflows/ci.yml"><img alt="CI" src="https://github.com/{{OWNER}}/{{NAME}}/actions/workflows/ci.yml/badge.svg?branch={{BRANCH}}"></a>
+  <a href="https://github.com/{{OWNER}}/{{NAME}}/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/{{OWNER}}/{{NAME}}/actions/workflows/ci.yml/badge.svg?branch={{BRANCH}}"></a>
   <a href="LICENSE"><img alt="license: {{LICENSE}}" src="https://img.shields.io/badge/license-{{LICENSE_BADGE}}-blue"></a>
   <a href=".pre-commit-config.yaml"><img alt="pre-commit" src="https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit"></a>
   <a href="https://github.com/francoisgn/belayline-agentic-harness"><img alt="Harness: Belayline" src="https://img.shields.io/badge/harness-Belayline-111111"></a>

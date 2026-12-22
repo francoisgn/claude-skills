@@ -16,7 +16,7 @@
 <p align="center"><sub>English &nbsp;|&nbsp; license <a href="LICENSE">MIT</a></sub></p>
 
 <p align="center">
-  <a href=".github/workflows/ci.yml"><img alt="CI" src="https://github.com/francoisgn/claude-skills/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/francoisgn/claude-skills/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/francoisgn/claude-skills/actions/workflows/ci.yml/badge.svg"></a>
   <a href=".claude-plugin/marketplace.json"><img alt="Claude Code plugin marketplace" src="https://img.shields.io/badge/Claude%20Code-marketplace-D97757?logo=claude&amp;logoColor=white"></a>
   <a href="scripts/skill-lint.py"><img alt="Agent Skills spec, linted" src="https://img.shields.io/badge/Agent%20Skills-spec%20linted-111111"></a>
   <a href="scripts/skill-lint.py"><img alt="Python 3, standard library and PyYAML" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&amp;logoColor=white"></a>

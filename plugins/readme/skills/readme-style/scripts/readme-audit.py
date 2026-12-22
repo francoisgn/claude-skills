@@ -98,6 +98,20 @@ def sitemap_diff(repo: Path, text: str):
     return sorted(expected - listed), sorted(listed - present)
 
 
+# A badge (an image inside a link) whose link is a workflow's YAML file rather than its runs page (B2)
+YAML_LINK = re.compile(
+    r"""<a\s[^>]*href=["']([^"']*\.github/workflows/[^"']+\.ya?ml)["'][^>]*>\s*<img"""
+    r"""|\[!\[[^\]]*\]\([^)]*\)\]\(([^)]*\.github/workflows/[^)]+\.ya?ml)\)""",
+    re.IGNORECASE,
+)
+
+
+def yaml_badge_links(header: str) -> list:
+    """Links of the badges that point at a workflow file instead of its runs page."""
+    text = re.sub(r"<!--.*?-->", "", header, flags=re.DOTALL)
+    return [m.group(1) or m.group(2) for m in YAML_LINK.finditer(text)]
+
+
 COFFEE_LINK = "buymeacoffee.com/"
 
 
@@ -228,6 +242,12 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
         unlinked = len(re.findall(r"^!\[[^\]]*\]\(https://img\.shields", header, re.MULTILINE))
         if unlinked:
             add(ORANGE, "B2", f"{unlinked} badge(s) without a link to their evidence")
+        for target in yaml_badge_links(header):
+            add(
+                ORANGE,
+                "B2",
+                f"badge links to the workflow file {target!r}: link the runs page, actions/workflows/<file>",
+            )
         if prof == "app" and "<table" not in header:
             add(ORANGE, "B1", "app profile: badges belong in the BUILD & SECURITY / STACK / PROJECT table")
         if not any(re.search(r"quick ?start|démarrage rapide|getting started|démarrer", h, re.IGNORECASE) for h in h2):
