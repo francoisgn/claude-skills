@@ -147,7 +147,9 @@ The operator's rule: *a visual is easier for a human, but the text must be there
 - **V6** private repository: the GitHub iOS app does not load SVGs from the repository nor GitHub's own workflow
   badges (seen on 2026-12-19: "?" boxes; JPEG/PNG and shields badges load; Safari loads all). The README shows PNG
   renders of the diagrams (2x, light and dark), the SVG and Excalidraw sources stay next to them; CI badges are static
-  shields badges linked to the workflow's runs page (B2) until the repository is public. The audit checks it with `--seo`.
+  shields badges linked to the workflow's runs page (B2) until the repository is public. The rule holds for every
+  Markdown page, not only the root README: a sub-folder README or a doc opens in the same app. The audit checks every
+  tracked `.md` with `--seo`.
 
 ## 5b. Architecture diagrams, from the first commit
 

@@ -281,6 +281,21 @@ class ReadmeAuditTest(unittest.TestCase):
         flagged = [m for _, _, m in readme_audit.private_images(more, private=True)]
         self.assertEqual(len(flagged), 3, flagged)
 
+    def test_private_images_on_every_markdown_page(self):
+        # A sub-folder README or a doc opens in the iOS app like the root README (V6)
+        png = '<img src="docs/d.png" alt="d">'
+        root = repo(png)
+        (root / "ops").mkdir()
+        (root / "ops" / "README.md").write_text('<img src="../docs/d.svg" alt="d">\n', encoding="utf-8")
+        (root / "docs" / "guide.md").write_text(png + "\n", encoding="utf-8")
+        hidden = root / ".github"
+        hidden.mkdir()
+        (hidden / "notes.md").write_text('<img src="x.svg" alt="x">\n', encoding="utf-8")
+        flagged = [m for _, _, m in readme_audit.private_pages(root, private=True)]
+        self.assertEqual(len(flagged), 1, flagged)
+        self.assertTrue(flagged[0].startswith("ops/README.md: "), flagged)
+        self.assertEqual(readme_audit.private_pages(root, private=False), [])
+
     def test_star_history_below_threshold(self):
         text = GOOD + "\n![Star history of o/demo](https://api.star-history.com/svg?repos=o/demo)\n\nStars over time.\n"
         _, findings = readme_audit.audit(repo(text), stars=0, forced="tool")
