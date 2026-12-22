@@ -20,7 +20,7 @@ before writing; it is the source of truth. Ideas taken from other projects, and 
    view). It lists every gap with its rule id (H1…, S1…). Add `--stars N` (from
    `gh api repos/OWNER/REPO --jq .stargazers_count`) so the star-history rule can be judged, and `--seo` for the
    repository's description, topics and website (rules G1–G4, house-style §9; the rules themselves are
-   `/repo-bootstrap` §4b). A G4 means `.github/repo-settings.json` was never applied: say so in the report.
+   `/repo-bootstrap` §4b) and, in a private repository, for the images the GitHub iOS app does not load (V6). A G4 means `.github/repo-settings.json` was never applied: say so in the report.
 2. **Pick the profile** (house-style §1): app, service/tool, library/harness, private/ops. The profile decides which
    header blocks and sections are expected; a private ops repo gets the short form, not a showcase.
 3. **Read the facts, never recall them.** Badges come from the manifests and workflows (versions, licence SPDX id,
@@ -46,8 +46,10 @@ before writing; it is the source of truth. Ideas taken from other projects, and 
 7. **Source map.** Between `<!-- readme:begin sitemap -->` and `<!-- readme:end sitemap -->`, one line per top-level
    entry; `readme-audit.py --sitemap <repo>` prints the entries missing or gone. Describe what a folder is for, not
    its file list.
-8. **Belayline projects**: run `/readme-update` for progress and architecture as well; this skill does not touch the
-   `harness:` markers. The canonical section names here satisfy `readme-check.py`.
+8. **Belayline projects** (`.harness/` present): house-style §10 says who decides what; read it before touching
+   the README. In short: the look is this skill's; the block between the `harness:` markers is the generator's
+   (`/readme-update`), format and legend included; a private repository declares its PNG diagram and compact header in
+   `.harness/config.json` instead of bending the README to `readme-check.py`. Add `--progress` to the audit.
 9. **Verify**: the audit shows no 🔴, links and local images resolve, GitHub renders it (dark and light when the
    banner has two variants). Commit with the repository's conventions.
 

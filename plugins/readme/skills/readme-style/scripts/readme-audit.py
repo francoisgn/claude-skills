@@ -4,7 +4,7 @@
 Usage:
   readme-audit.py REPO_DIR [REPO_DIR ...]   one repo: every finding; several: one drift table
   readme-audit.py --sitemap REPO_DIR        entries missing from / gone from the source map
-Options: --seo (description, topics, website via gh api), --no-files (README without checkout), --stars N (star-history rule C1), --profile app|tool|lib|ops (else the README's
+Options: --seo (description, topics, website via gh api; V6 on a private repository), --progress (Belayline block against the issues), --no-files (README without checkout), --stars N (star-history rule C1), --profile app|tool|lib|ops (else the README's
 <!-- readme:profile X --> marker, else guessed). Exit 1 when a 🔴 finding remains.
 """
 
@@ -279,6 +279,7 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
         nxt = next((ln for ln in after.splitlines() if ln.strip() and not ln.strip().startswith(("</", "<source"))), "")
         if pos > len(header) and nxt.startswith(("#", "<img", "![", "<picture", "<p align")):
             add(ORANGE, "V2", f"image {src!r} is not followed by text carrying the same facts")
+    progress(text, add)
     diff = sitemap_diff(repo, text)
     if diff is None:
         add(ORANGE, "M1", "no source map (readme:begin/end sitemap markers)")
@@ -396,6 +397,62 @@ def private_images(text: str, private: bool):
     return out
 
 
+HARNESS_BLOCK = re.compile(r"<!-- harness:begin progress -->(.*?)<!-- harness:end progress -->", re.DOTALL)
+PROGRESS_COLUMN = re.compile(r"^(lots done|lots faits|lots terminés|done|fait|faits)$", re.IGNORECASE)
+COUNT = re.compile(r"^\**(\d+)\s*(?:/|of|sur)\s*(\d+)\b", re.IGNORECASE)  # a note may follow: "1 of 26 (one dropped)"
+
+
+def progress_rows(text: str):
+    """(row label, state emoji, done, total) for each row of the progress tables: those with a count column."""
+    column = None
+    for line in re.sub(r"```.*?```", "", text, flags=re.DOTALL).splitlines():
+        if not line.strip().startswith("|"):
+            column = None
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if column is None:
+            column = next((i for i, c in enumerate(cells) if PROGRESS_COLUMN.match(c)), -1)
+            continue
+        count = COUNT.match(cells[column]) if 0 <= column < len(cells) else None
+        state = next((c[0] for c in cells if c[:1] in ("🟢", "⚪")), None)
+        if count and state:
+            label = next((c for c in cells if c and c[0] != state), "?")
+            yield label, state, int(count.group(1)), int(count.group(2))
+
+
+def progress(text: str, add):
+    """P3: the state of a step never contradicts its own count."""
+    block = HARNESS_BLOCK.search(text)
+    generated = {row[0] for row in progress_rows(block.group(1))} if block else set()
+    for label, state, done, total in progress_rows(text):
+        if state == "⚪" and done > 0:
+            why = f"⚪ with {done} of {total} done: a started step is in progress"
+        elif state == "🟢" and done < total:
+            why = f"🟢 with {done} of {total} done"
+        else:
+            continue
+        fix = " (generated block: update the harness and regenerate, no hand edit)" if label in generated else ""
+        add(ORANGE, "P3", f"progress row {label!r}: {why}{fix}")
+
+
+def progress_drift(repo: Path):
+    """P5: Belayline's own generator says whether the block matches the issues (needs GH_TOKEN and the network)."""
+    script = repo / ".harness/scripts/readme-progress.py"
+    if not script.is_file():
+        return []
+    try:
+        code = subprocess.run(
+            [sys.executable, str(script), "--check"], cwd=repo, capture_output=True, text=True, timeout=120, check=False
+        ).returncode
+    except (OSError, subprocess.SubprocessError):
+        code = 2
+    if code == 0:
+        return []
+    if code == 1:
+        return [(ORANGE, "P5", "progress block differs from the issues: run .harness/scripts/readme-progress.py")]
+    return [(ORANGE, "P0", "progress block not compared with the issues (no token, network, or markers)")]
+
+
 def markdown_pages(repo: Path) -> list:
     """The repository's Markdown pages: tracked files when git answers, else a walk that skips hidden and vendored folders."""
     try:
@@ -474,6 +531,9 @@ def main() -> int:
     parser.add_argument("--sitemap", action="store_true")
     parser.add_argument("--no-files", action="store_true", help="skip the local image existence check")
     parser.add_argument("--seo", action="store_true", help="G rules: description, topics, website through `gh api`")
+    parser.add_argument(
+        "--progress", action="store_true", help="P5: run the repository's own Belayline readme-progress.py --check"
+    )
     args = parser.parse_args()
 
     if args.sitemap:
@@ -497,13 +557,16 @@ def main() -> int:
             findings += seo_findings(repo, meta)
             if isinstance(meta, dict):
                 findings += private_pages(repo, bool(meta.get("private")))
+    if args.progress:
+        for repo, _, findings in results:
+            findings += progress_drift(repo)
     if len(results) == 1:
         repo, prof, findings = results[0]
         print(f"{repo.name} (profile {prof}): {len(findings)} finding(s)")
         for level, rule, msg in findings:
             print(f"  {level} {rule:4} {msg}")
     else:
-        groups = ["H", "B", "S", "V", "M", "D", "G", "R", "C", "L"]
+        groups = ["H", "B", "S", "V", "M", "D", "P", "G", "R", "C", "L"]
         print("| Repository | Profile | 🔴 | 🟠 | " + " | ".join(groups) + " |")
         print("|---|---|---|---|" + "---|" * len(groups))
         for repo, prof, findings in results:

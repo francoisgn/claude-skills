@@ -302,6 +302,44 @@ class ReadmeAuditTest(unittest.TestCase):
         self.assertTrue(flagged[0].startswith("ops/README.md: "), flagged)
         self.assertEqual(readme_audit.private_pages(root, private=False), [])
 
+    def test_progress_state_never_contradicts_its_count(self):
+        table = "\n| | Step | Progress | Lots done |\n|---|---|---|---|\n| {} | **M1** · Engine | `x` | {} |\n"
+        for state, count, flagged in (
+            ("⚪", "10 of 12", True),
+            ("🟢", "11 of 12", True),
+            ("⚪", "1 of 26 (LOT-176 dropped)", True),
+            ("⏸", "1 of 26", False),
+            ("⚪", "0 of 12", False),
+            ("🟠", "10 of 12", False),
+            ("🟢", "12 of 12", False),
+            ("🟢", "—", False),
+        ):
+            with self.subTest(state=state, count=count):
+                _, findings = readme_audit.audit(repo(GOOD + table.format(state, count)), stars=None, forced="tool")
+                self.assertEqual("P3" in rules(findings), flagged, findings)
+        generated = (
+            "\n<!-- harness:begin progress -->\n| Lot | State | Done | Issue / PR |\n|---|---|---|---|\n"
+            "| M1 Engine | ⚪ to do | 10/12 | #1 |\n<!-- harness:end progress -->\n"
+        )
+        _, findings = readme_audit.audit(repo(GOOD + generated), stars=None, forced="tool")
+        self.assertIn("no hand edit", next(m for _, r, m in findings if r == "P3"))
+        # another table with the same emoji, or a fenced example, is not a progress table
+        other = "\n| Item | State |\n|---|---|\n| 1 of 2 | ⚪ to do |\n\n```\n" + table.format("⚪", "1 of 2") + "```\n"
+        _, findings = readme_audit.audit(repo(GOOD + other), stars=None, forced="tool")
+        self.assertNotIn("P3", rules(findings))
+
+    def test_progress_drift_asks_the_harness_generator(self):
+        root = repo(GOOD)
+        self.assertEqual(readme_audit.progress_drift(root), [])
+        script = root / ".harness/scripts/readme-progress.py"
+        script.parent.mkdir(parents=True)
+        for code, rule in ((0, []), (1, ["P5"]), (2, ["P0"])):
+            with self.subTest(code=code):
+                script.write_text(
+                    f"import sys\nsys.exit({code} if sys.argv[1:] == ['--check'] else 9)\n", encoding="utf-8"
+                )
+                self.assertEqual([f[1] for f in readme_audit.progress_drift(root)], rule)
+
     def test_star_history_below_threshold(self):
         text = GOOD + "\n![Star history of o/demo](https://api.star-history.com/svg?repos=o/demo)\n\nStars over time.\n"
         _, findings = readme_audit.audit(repo(text), stars=0, forced="tool")

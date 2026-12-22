@@ -5,7 +5,7 @@ from the operator's newest READMEs (Crédit Immo, HFR β, SoHo-agent-relay, gcp-
 2026-12-19 across 22 repositories.
 
 Contents: §1 profiles · §2 header · §3 badges · §4 sections · §5 visuals and text (5b diagrams, 5c progress) ·
-§6 source map · §7 conditional blocks · §8 language · §9 discoverability.
+§6 source map · §7 conditional blocks · §8 language · §9 discoverability · §10 with Belayline: who decides what.
 
 ## 1. Profiles
 
@@ -192,19 +192,22 @@ Progress on **2026-12-15**. One sentence on the phases; how a step's progress is
 |---|---|---|---|---|
 | 🟢 | 🧱 **0** · Foundations | Repository, CI, agent rules | `██████████ done` | — |
 | 🟠 | 🏁 **M4** · Final version | Sync, notifications, App Store | `█████████░ 95 %` | 35 of 37 |
-| ⚪ | 🧪 **M5** · Evolutions | Options not taken yet | `░░░░░░░░░░ 4 %` | 1 of 26 |
+| ⚪ | 🧪 **M5** · Evolutions | Options not taken yet | `░░░░░░░░░░ 0 %` | 0 of 26 |
 
-🟢 done · 🟠 in progress · ⚪ on hold. What is left of M4: LOT-161 ([#216](…)), then LOT-165 ([#220](…)).
+🟢 done · 🟠 in progress · ⚪ to do. What is left of M4: LOT-161 ([#216](…)), then LOT-165 ([#220](…)).
 ```
 
 - **P1** the date of the figures in bold on the first line; the counting rule said once (a lot is done when its
   issue is closed as completed).
 - **P2** Step = an emoji, the id in bold, ` · `, a short name; Scope = one line.
 - **P3** Progress = a code span: 10 cells, `█` × floor(percent / 10) then `░`, a space, `N %` (`done` for a finished
-  phase without lots). Lots done = `N of M`, or `—`.
+  phase without lots). Lots done = `N of M`, or `—`. The state never contradicts the count: ⚪ only with 0 lots done,
+  🟢 only with all of them; a step started with nobody on it stays 🟠. A step paused on purpose is `⏸ on hold`, added
+  to the legend. `readme-audit.py` checks it.
 - **P4** the legend line, then what is left of the current step, with issue links.
-- **P5** read from the tracker, never typed from memory: Belayline's `readme-progress.py` writes the block between its
-  `harness:` markers (bar format: Belayline #302); until it does, a script or the agent counts the issues and the
+- **P5** read from the tracker, never typed from memory. Belayline project: `readme-progress.py` writes the block
+  between its `harness:` markers, in its own format and with its own legend (§10); `readme-audit.py --progress` says
+  when the block no longer matches the issues. Elsewhere: this format, a script or the agent counts the issues, the
   date says when.
 
 ## 6. Source map
@@ -264,3 +267,25 @@ how to choose the words: `/repo-bootstrap` §4b. The audit checks them with `--s
 - **G3** the website is a product, docs or store page, or none; never the repository itself (`…#readme`).
 - **G4** what `.github/repo-settings.json` declares is what GitHub shows; a difference means the settings job never
   applied it (Belayline: the `REPO_ADMIN_TOKEN` secret is missing), the operator's to fix.
+
+## 10. With the Belayline harness: who decides what
+
+A repository with `.harness/` has two checks: Belayline's `readme-check.py` (its README-STANDARD) and this audit. One
+owner per subject; the other tool is configured, never satisfied by bending the README.
+
+| Subject | Owner | What the agent does |
+|---|---|---|
+| Look: header, badges, sections, visuals, source map | this house style | nothing special: a public README in this style passes `readme-check.py` |
+| Progress block between the `harness:` markers | Belayline, `readme-progress.py` | regenerate, never edit by hand, never convert to the §5c table, never relabel: 🔵 in progress and 🟠 in review are its words. The one-row-per-step format with a bar arrives there through Belayline #302 |
+| Progress without the harness, or `readme.progress: false` | this house style | §5c |
+| Diagrams | this house style (§5b) | Belayline accepts them as scene-only diagrams: `diagrams-render.py --stamp NAME` after each export |
+| Private repository: PNG `<img>` (V6), compact header without badges (§1 ops) | this house style | declare it in `.harness/config.json`, below; never put the SVG, the `<picture>` or a decorative badge back to turn the check green |
+
+```json
+"readme": { "architecture": "any", "badges": false }
+```
+
+- **W1** `"architecture": "any"` in every private repository that shows a PNG: the default wants an `.svg` image.
+  `"badges": false` for the ops profile only. Once the project's `readme-check.py` knows the key `header` (Belayline
+  #322), the ops profile adds `"header": false`; before that version the key is refused as unknown.
+- **W2** a disagreement this table does not settle is an issue in both repositories, not a choice made in one README.
