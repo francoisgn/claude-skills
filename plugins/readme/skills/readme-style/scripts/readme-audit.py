@@ -389,6 +389,38 @@ def private_images(text: str, private: bool):
     return out
 
 
+def markdown_pages(repo: Path) -> list:
+    """The repository's Markdown pages: tracked files when git answers, else a walk that skips hidden and vendored folders."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(repo), "ls-files", "-z", "*.md"], capture_output=True, text=True, check=True, timeout=30
+        ).stdout
+        pages = [repo / f for f in out.split("\0") if f]
+    except (OSError, subprocess.SubprocessError):
+        skip = {"node_modules", "vendor", "Pods", "build", "dist"}
+        pages = [
+            f
+            for f in repo.rglob("*.md")
+            if not any(part.startswith(".") or part in skip for part in f.relative_to(repo).parts[:-1])
+        ]
+    readme = readme_of(repo)
+    pages = sorted({f for f in pages if f.is_file()} | ({readme} if readme else set()))
+    return pages
+
+
+def private_pages(repo: Path, private: bool):
+    """V6 on every Markdown page: a sub-folder README or a doc shows in the iOS app like the root README."""
+    if not private:
+        return []
+    root = readme_of(repo)
+    out = []
+    for page in markdown_pages(repo):
+        where = "" if page == root else f"{page.relative_to(repo)}: "
+        for level, rule, msg in private_images(page.read_text(encoding="utf-8", errors="replace"), True):
+            out.append((level, rule, where + msg))
+    return out
+
+
 def github_slug(url: str) -> str | None:
     """owner/name of a GitHub remote: https, ssh, or the local git proxy of a cloud session (http://…@127.0.0.1:port/git/o/r)."""
     m = re.match(
@@ -456,11 +488,8 @@ def main() -> int:
                 findings.append((ORANGE, "G0", "GitHub fields not read (no remote, gh or network): SEO not checked"))
                 continue
             findings += seo_findings(repo, meta)
-            readme = readme_of(repo)
-            if readme is not None and isinstance(meta, dict):
-                findings += private_images(
-                    readme.read_text(encoding="utf-8", errors="replace"), bool(meta.get("private"))
-                )
+            if isinstance(meta, dict):
+                findings += private_pages(repo, bool(meta.get("private")))
     if len(results) == 1:
         repo, prof, findings = results[0]
         print(f"{repo.name} (profile {prof}): {len(findings)} finding(s)")
