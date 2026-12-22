@@ -65,7 +65,7 @@ Read the dry run (`write` / `skip`), then run it without `--dry-run`. It writes:
 |---|---|
 | `README.md` | the skeleton of the standard: replace every `TODO`; badges for the real stack (language and version, main API, protocol) in the same shields.io style; a "Part / Use / State" table with RAG states; one `###` per feature in Quick start with a command and its output |
 | `docs/diagrams/gen.py` | the two scenes of house style §5b, as layout code (Excalifont, fixed seeds, light and dark): `functional` (who does what, the user's path) and `architecture` (folders, CI, external services); generic names for what changes; more scenes in `SCENES` if useful |
-| `docs/diagrams/render.py` | nothing: exports each scene to a self-contained SVG |
+| `docs/diagrams/render.py` | nothing: exports each scene to a self-contained SVG. Private repository: commit a 2x PNG of each light export too, and replace each `<picture>` of the README with a plain `<img>` on it (V6 of readme-style: the GitHub iOS app does not load a `<picture>` there) |
 | `docs/assets/header.svg`, `social-preview.html` | the mascot (`#mascot`, a pixel character for the project, same in both files), icons if wanted; keep the frame, the palette and the embedded JetBrains Mono |
 | `docs/assets/src/render-visuals.sh`, `docs/assets/src/README.md` | nothing (how to render) |
 | `.github/labels.local.json` | one `area:` label per module |
