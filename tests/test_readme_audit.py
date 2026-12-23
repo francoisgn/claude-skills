@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -98,7 +99,7 @@ def git_repo(pages) -> Path:
         (root / page).write_text(f"# {page}\n", encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
-    for cmd in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "init"]):
+    for cmd in (["init", "-q"], ["add", "."], ["-c", "commit.gpgsign=false", "commit", "-q", "-m", "init"]):
         subprocess.run(["git", "-C", str(root), *cmd], env=env, check=True, capture_output=True)
     return root
 
@@ -322,6 +323,9 @@ class ReadmeAuditTest(unittest.TestCase):
         # Un hook pre-commit lancé depuis un worktree exporte GIT_DIR et GIT_INDEX_FILE : l'audit lit quand même le dépôt donné
         target = git_repo(["README.md", "docs/guide.md"])
         other = git_repo(["README.md", "elsewhere.md"])
+        for root in (target, other):
+            self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        readme_audit.git(target, "remote", "add", "origin", "https://github.com/o/target.git", check=True)
         hook_env = {
             "GIT_DIR": str(other / ".git"),
             "GIT_WORK_TREE": str(other),
@@ -330,8 +334,17 @@ class ReadmeAuditTest(unittest.TestCase):
         with mock.patch.dict(os.environ, hook_env):
             pages = [p.relative_to(target).as_posix() for p in readme_audit.markdown_pages(target)]
             stamp = readme_audit._commit_time(target, target / "README.md")
+            url = readme_audit.git(target, "remote", "get-url", "origin").stdout.strip()
+            self.assertNotIn("GIT_DIR", readme_audit.clean_env())
         self.assertEqual(pages, ["README.md", "docs/guide.md"])
         self.assertIsNotNone(stamp)
+        self.assertEqual(url, "https://github.com/o/target.git")
+
+    def test_git_missing_answers_like_a_failed_command(self):
+        with mock.patch.object(readme_audit.subprocess, "run", side_effect=FileNotFoundError("git")):
+            self.assertEqual(readme_audit.git(Path("."), "status").returncode, 127)
+            with self.assertRaises(OSError):
+                readme_audit.git(Path("."), "status", check=True)
 
     def test_progress_state_never_contradicts_its_count(self):
         table = "\n| | Step | Progress | Lots done |\n|---|---|---|---|\n| {} | **M1** · Engine | `x` | {} |\n"
