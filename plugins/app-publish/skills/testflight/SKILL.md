@@ -35,4 +35,5 @@ Part of the publication chain (`app-publish`). TestFlight is fed only by Xcode C
 - Export compliance: set `ITSAppUsesNonExemptEncryption` in the build settings once, or the build waits for an
   answer in App Store Connect.
 - A failed Xcode Cloud run: read its log in App Store Connect › Xcode Cloud; fix on the integration branch, then a
-  new promotion.
+  new promotion. When asking for it, say which attempt it is and what failed before; after three failed runs,
+  report to the operator rather than propose a 4th fix (`/app-publish` § Retry bound).

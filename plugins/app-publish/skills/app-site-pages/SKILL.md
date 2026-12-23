@@ -142,7 +142,8 @@ Record each decision on the issue it settles (comment, and the status label).
 2. Adversarial review by **another model** than the author (Agent tool, `model` set), read-only, given the
    commit, the app repo path and pinned commit, and the job: "the policy and FAQ claim nothing the code does not
    confirm and omit nothing material"; give it the code, not your conclusions. Verify each finding in the code,
-   fix, one commit per round.
+   fix, one commit per round. At most three rounds (`/app-publish` § Retry bound; the site's harness rules win
+   when stricter): a 4th only with the operator's go, after reporting what each round found.
 3. Push and open a **draft** PR only with the operator's yes (the operator's own rule, stricter than the harness's
    "push early to a draft"). Body as #42: `Closes #n`, `Claim:`, Problem,
    Change, a "Listing vs code" table, **"Verified points"** (each claim → `path:line`), Tests with the screenshot

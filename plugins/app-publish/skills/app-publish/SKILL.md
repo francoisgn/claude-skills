@@ -44,6 +44,21 @@ Xcode Cloud does not: listing texts, creative assets, device builds.
 
 Everything else (reading state, drafting, dry runs, checks) is free.
 
+## Retry bound (3 attempts at the same step, then the operator)
+
+Free steps can still loop. **Three failed attempts at the same step**, then stop and report to the operator before
+a 4th: the step, each attempt (what changed, the error it ended on), and what you would try next. Go on only with
+their go, given in the conversation.
+
+- What counts: a build that fails (`app-device-build` step 3), a review round that still finds something to fix
+  (`app-site-pages` § 6), a promotion whose Xcode Cloud run fails (`testflight`). Rerunning a check that failed
+  on the network or a timeout, unchanged, is not an attempt.
+- Count across sessions where you can: commits, PR comments, the work folder's README. Not sure of the count →
+  count high.
+- When asking for a step that needs the operator anyway (a new promotion), say which attempt it is:
+  "attempt 2 of 3 after build 41 failed on …".
+- The app repository's own bound wins when it is stricter (its AGENTS.md / CLAUDE.md, harness rules).
+
 ## App config (`~/.config/app-publish/apps/<key>.json`)
 
 One file per app, outside this plugin (`APP_PUBLISH_APPS` overrides the folder; the operator's files are
