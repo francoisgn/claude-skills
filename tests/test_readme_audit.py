@@ -1,10 +1,13 @@
 """Tests sans réseau de readme-audit.py : règles d'en-tête, sitemap, star history."""
 
 import importlib.util
+import os
 import struct
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "plugins/readme/skills/readme-style/scripts/readme-audit.py"
 spec = importlib.util.spec_from_file_location("readme_audit", SCRIPT)
@@ -84,6 +87,19 @@ def repo(readme: str, entries=("docs", "src")) -> Path:
         (root / f"docs/diagrams/{name}.excalidraw").write_text("{}")
         for suffix in ("", "-dark"):
             (root / f"docs/diagrams/{name}{suffix}.svg").write_text("<svg><!-- svg-source:excalidraw --></svg>")
+    return root
+
+
+def git_repo(pages) -> Path:
+    """Un dépôt git jetable avec ces pages Markdown suivies et un commit."""
+    root = Path(tempfile.mkdtemp())
+    for page in pages:
+        (root / page).parent.mkdir(parents=True, exist_ok=True)
+        (root / page).write_text(f"# {page}\n", encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+    for cmd in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "init"]):
+        subprocess.run(["git", "-C", str(root), *cmd], env=env, check=True, capture_output=True)
     return root
 
 
@@ -301,6 +317,21 @@ class ReadmeAuditTest(unittest.TestCase):
         self.assertEqual(len(flagged), 1, flagged)
         self.assertTrue(flagged[0].startswith("ops/README.md: "), flagged)
         self.assertEqual(readme_audit.private_pages(root, private=False), [])
+
+    def test_git_environment_of_a_hook_does_not_redirect_the_audit(self):
+        # Un hook pre-commit lancé depuis un worktree exporte GIT_DIR et GIT_INDEX_FILE : l'audit lit quand même le dépôt donné
+        target = git_repo(["README.md", "docs/guide.md"])
+        other = git_repo(["README.md", "elsewhere.md"])
+        hook_env = {
+            "GIT_DIR": str(other / ".git"),
+            "GIT_WORK_TREE": str(other),
+            "GIT_INDEX_FILE": str(other / ".git" / "index"),
+        }
+        with mock.patch.dict(os.environ, hook_env):
+            pages = [p.relative_to(target).as_posix() for p in readme_audit.markdown_pages(target)]
+            stamp = readme_audit._commit_time(target, target / "README.md")
+        self.assertEqual(pages, ["README.md", "docs/guide.md"])
+        self.assertIsNotNone(stamp)
 
     def test_progress_state_never_contradicts_its_count(self):
         table = "\n| | Step | Progress | Lots done |\n|---|---|---|---|\n| {} | **M1** · Engine | `x` | {} |\n"

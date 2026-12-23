@@ -10,6 +10,7 @@ Options: --seo (description, topics, website via gh api; V6 on a private reposit
 
 import argparse
 import json
+import os
 import re
 import struct
 import subprocess
@@ -453,12 +454,31 @@ def progress_drift(repo: Path):
     return [(ORANGE, "P0", "progress block not compared with the issues (no token, network, or markers)")]
 
 
+# Set by git for a hook (pre-commit from a worktree exports GIT_DIR, GIT_INDEX_FILE): they would override -C
+GIT_LOCATION_VARS = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_PREFIX",
+    "GIT_NAMESPACE",
+)
+
+
+def git(repo: Path, *args: str, check: bool = False, timeout: float | None = None) -> subprocess.CompletedProcess:
+    """git -C repo, without the variables that would point it at another repository."""
+    env = {k: v for k, v in os.environ.items() if k not in GIT_LOCATION_VARS}
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], capture_output=True, text=True, env=env, check=check, timeout=timeout
+    )
+
+
 def markdown_pages(repo: Path) -> list:
     """The repository's Markdown pages: tracked files when git answers, else a walk that skips hidden and vendored folders."""
     try:
-        out = subprocess.run(
-            ["git", "-C", str(repo), "ls-files", "-z", "*.md"], capture_output=True, text=True, check=True, timeout=30
-        ).stdout
+        out = git(repo, "ls-files", "-z", "*.md", check=True, timeout=30).stdout
         pages = [repo / f for f in out.split("\0") if f]
     except (OSError, subprocess.SubprocessError):
         skip = {"node_modules", "vendor", "Pods", "build", "dist"}
@@ -495,9 +515,7 @@ def github_slug(url: str) -> str | None:
 
 def github_meta(repo: Path) -> dict | None:
     """The repository's GitHub fields through `gh api`, or None (no remote, no gh, no network)."""
-    url = subprocess.run(
-        ["git", "-C", str(repo), "remote", "get-url", "origin"], capture_output=True, text=True, check=False
-    ).stdout.strip()
+    url = git(repo, "remote", "get-url", "origin").stdout.strip()
     slug = github_slug(url)
     if not slug:
         return None
@@ -514,12 +532,7 @@ def github_meta(repo: Path) -> dict | None:
 
 
 def _commit_time(repo: Path, path: Path) -> int | None:
-    out = subprocess.run(
-        ["git", "-C", str(repo), "log", "-1", "--format=%ct", "--", path.name],
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.strip()
+    out = git(repo, "log", "-1", "--format=%ct", "--", path.name).stdout.strip()
     return int(out) if out else None
 
 
