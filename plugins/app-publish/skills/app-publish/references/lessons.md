@@ -5,7 +5,7 @@ catch it, put the check in the tool and say so here.
 
 | Seen | Rule | Caught by |
 |---|---|---|
-| HFR β, 2026-12: 7 of 9 iPad images went online with a keyboard focus frame; only a small contact sheet had been looked at | open **every** final image at full size before the upload: focus frames, clipped clock or battery, empty panes, wrong theme | the eye; `appstore-visuals` step 6 |
+| HFR β, 2026-12: 7 of 9 iPad images went online with a keyboard focus frame; only a small contact sheet had been looked at | open **every** final image at full size before the upload: focus frames, clipped clock or battery, empty panes, wrong theme | the eye; `appstore-visuals` step 6; cause removed by `sim-keyboard.swift` |
 | HFR β: the operator had rewritten a sentence in App Store Connect; the next send would have erased it | compare what is online with the last fiche sent, before every send | `fiche-diff.py --base` |
 | HFR β: listing at 5.0, build at 1.0.0, decided in two sessions the same day | one place decides the version (the project); look for a recent version PR before touching the listing | `asc-preflight.py` |
 | HFR β: 9+ came from answers entered too low, and « expected » ratings were quoted without reading the real one | read the saved answers first; a rating is a calculation | `asc-compliance.py` |
