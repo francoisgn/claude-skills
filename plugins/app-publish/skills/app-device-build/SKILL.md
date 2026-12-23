@@ -22,6 +22,7 @@ Part of the publication chain (`app-publish`). Runs on the operator's Mac only.
    `-allowProvisioningUpdates` is passed only when the app config allows it (operator's team only; it registers the
    device and creates a development profile). `overrides` forces build settings for a local check of a change not
    merged yet; say so when reporting, the installed app then matches no commit exactly.
+   After three failed builds, stop and report to the operator before a 4th (`/app-publish` § Retry bound).
 4. **Check the built app** before installing: unzip the `.ipa`, read `Info.plist` (`CFBundleIdentifier`,
    `CFBundleDisplayName`, `CFBundleShortVersionString`, `CFBundleVersion`,
    `CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName`).

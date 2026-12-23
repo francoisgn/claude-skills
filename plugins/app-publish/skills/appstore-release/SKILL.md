@@ -32,7 +32,9 @@ Part of the publication chain (`app-publish`). The submission is always the oper
    (or a CI workflow triggered by the promotion passes `--yes`, the merge being the decision). Default release type
    `MANUAL`: the operator clicks « Publier » after approval; `--release-type AFTER_APPROVAL` only on request.
 4. **Follow**: App Review state in App Store Connect; a rejection is read there (the API does not expose Apple's
-   messages) and fixed on the integration branch.
+   messages) and fixed on the integration branch. A rejection or a failed Xcode Cloud run counts as an attempt
+   for this version: say which attempt it is when asking for the next promotion; after three, report to the
+   operator rather than propose a 4th fix (`/app-publish` § Retry bound).
 
 ## After approval and release
 
