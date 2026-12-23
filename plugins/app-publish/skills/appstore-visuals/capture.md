@@ -37,6 +37,11 @@ What the Crédit Immo script adds, and why:
 | Size check of every PNG, failure otherwise | A wrong simulator or orientation is caught before the layout |
 | iPhone Duo: unfold and rotate by hand, then run | Folding cannot be scripted; the script checks the inner display size |
 
+- iPad: disconnect the simulator's hardware keyboard before capturing (`swift scripts/sim-keyboard.swift <udid> off`), or
+  iPadOS frames the selected row with its keyboard focus ring.
+- iPad: a frame with phone-sized rounded corners cuts the clock and the battery; keep the corner radius small (under 2 %
+  of the shown width).
+- iPad: open an item so that no column is empty; the status bar shows the real date, `status_bar` cannot change it.
 - `simctl` captures carry an alpha channel: only the PNGs written by `gfx/render.js` are opaque and go to Apple.
 - Take every screen at the default text size, in the appearance the storyboard names. A capture at an
   accessibility size does not fit a device frame.

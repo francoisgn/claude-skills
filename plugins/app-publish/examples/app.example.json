@@ -10,7 +10,13 @@
   "scheme": "DemoApp Beta",
   "configuration": "Beta",
   "primary_locale": "fr-FR",
+  "devices": [
+    "iphone",
+    "ipad"
+  ],
+  "login": false,
   "fiche": "docs/app-store/fiche.json",
+  "compliance": "docs/app-store/compliance.json",
   "site": {
     "slug": "demo-app"
   },

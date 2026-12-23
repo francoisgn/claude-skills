@@ -30,20 +30,24 @@ Its path is `fiche` in the app config. If the repository has none yet, the draft
 2. **Draft** from the repository, never from memory: product decisions (ADRs), features actually shipped
    (changelog, feature list), privacy facts (`PrivacyInfo.xcprivacy`, no analytics SDK in the code). Do not claim a
    feature the build does not have. Write in the app's language, for its audience.
-3. **Limits**: `fiche-check.py <fiche.json>` (name and subtitle 30, keywords 100 with no space after commas,
+3. **Limits**: `fiche-check.py <fiche.json>` (name and subtitle 30, keywords 100 **bytes** (an accent counts twice) with no space after commas,
+   each longer than two characters,
    promotional text 170, description and Nouveautés 4000, https URLs). Keywords: no repeat of words of the name,
    no competitor's trademark, no "app" / "iPhone".
-4. **Operator review** of the full text, shown in the conversation. Points of fact the agent cannot verify (an
+   No sentence calls the app a beta (2.2), even when « β » is in its name.
+4. **Operator review** of the full text, shown in the conversation in one block ready to copy. Points of fact the agent cannot verify (an
    affiliation, a legal mention) are asked, not written.
-5. **Send** after the operator's OK:
+5. **What is online**: `fiche-diff.py <app> --fiche <f> --base <last fiche sent, from git>`. Exit 3 = the operator
+   edited a text in App Store Connect: take it into the fiche or ask, never erase it silently.
+6. **Send** after the operator's OK:
    ```sh
    P="${CLAUDE_PLUGIN_ROOT}/tools"
    (cd "$P" && fastlane metadata app:<app> fiche:<fiche.json>)                          # check, nothing sent
-   (cd "$P" && fastlane metadata app:<app> fiche:<fiche.json> apply:true [partial:true]) # send
+   (cd "$P" && fastlane metadata app:<app> fiche:<fiche.json> apply:true [partial:true] [base:<last sent>]) # send
    ```
    `partial:true` sends a listing whose URLs are not online yet; empty fields are left untouched.
    Nouveautés is skipped on a first version (Apple refuses it).
-6. **Verify**: `asc-state.py <app>` again; then the operator reads the page in App Store Connect.
+7. **Verify**: `asc-state.py <app>` again, commit the fiche that was sent; then the operator reads the page in App Store Connect.
 
 ## URLs
 
@@ -55,7 +59,6 @@ derives them from the app config's `site.slug` and fills the empty fields with t
 `fiche.json` only once it is online); a field that points elsewhere is kept and reported (`--force` replaces it). The
 pages are in French: a fiche of another locale is filled only with `--force`.
 
-## Not through the API
+## Elsewhere
 
-App Privacy questionnaire, age rating, category, copyright, App Review contact and notes: checklist in
-the `app-publish` skill; Crédit Immo's `docs/app-store/FICHE.md` (sections 181-200) shows how they were answered.
+Age rating, category, content rights, copyright, App Privacy, App Review notes: `/app-publish:appstore-compliance`.

@@ -36,8 +36,8 @@ texts (`appstore-listing`; captions, subtitle and keywords tell the same story),
   « à trancher » is asked, not decided.
 - The screen shown in a screenshot is the real app, captured from the simulator with demo data.
   Never a recreated screen, never real personal data.
-- Visuals are heavy binaries: never committed to git. They are archived per published version
-  (reference, section 8).
+- Visuals are heavy binaries: not committed to git by default, archived per published version (reference,
+  section 8). An app repository may decide otherwise (HFR β versions its published cards): ask at the start.
 
 ## Steps
 
@@ -55,7 +55,9 @@ texts (`appstore-listing`; captions, subtitle and keywords tell the same story),
    storyboard before any image is produced.
 5. **Produce**: capture the real screens (`capture.md`), then lay them out with `gfx/`; reuse the project's own
    chain if it has one.
-6. **Check**: the reference's checklist (section 9), every language, every device; then the full
+6. **Check**: open **every final image at full size**, one by one (a contact sheet hides a focus frame or a clipped
+   clock): focus frames, status bar, empty panes, overlays, theme, real data. Then the reference's checklist
+   (section 9), every language, every device; then the full
    verification of every placement against the local set, inherited placements included.
 7. **Archive** the published set with its version.
 
@@ -99,23 +101,27 @@ One HTML sheet per app with its live screenshots in display order, and `index.js
 between apps, a refused app is run again later). Other publishers' images: a work folder outside any repository
 (`~/agent-work/…`), never committed, never published, deleted after use.
 
-## Upload (product page header and search results)
+## Upload
 
-Part of the publication chain (`app-publish`). fastlane 2.243.0+ places these two assets (`deliver`
-`creative_assets`, App Asset Library API). Screenshots and previews keep the project's own chain (Crédit Immo:
-`asc-fiche.py`); the plugin has no lane for them yet: an app without its own chain places them by hand in App
-Store Connect, in the storyboard's order.
+Part of the publication chain (`app-publish`). fastlane 2.243.0+ places the screenshots (`deliver`, size read from
+the pixels, iPhone Duo included) and the two creative assets (`deliver` `creative_assets`, App Asset Library API).
+Previews (videos) are placed by hand in App Store Connect.
 
 ```sh
 P="${CLAUDE_PLUGIN_ROOT}/tools"
-python3 "$P/asc/asc-state.py" <app>               # placements already there? editable version?
+python3 "$P/asc/asc-state.py" <app>               # screenshot sets, placements, editable version?
+# Screenshots: <dir> holds one folder per size (iphone-large/, ipad-13/, duo-outer/…), files sorted by name = order
+(cd "$P" && fastlane screenshots app:<app> dir:<dir>)              # check (count 1-10, no alpha), nothing sent
+(cd "$P" && fastlane screenshots app:<app> dir:<dir> apply:true)   # operator's OK first; replaces the locale's set
 (cd "$P" && fastlane creative_assets app:<app> header:<png> search:<png>)              # check, nothing sent
 (cd "$P" && fastlane creative_assets app:<app> header:<png> search:<png> apply:true)   # operator's OK first
 ```
 
-- The version must be editable (`PREPARE_FOR_SUBMISSION` or rejected). An occupied placement is replaced only with
-  `overwrite:true`, after the operator's OK: Apple replaces by delete then create, a failure can leave it empty.
-- Before uploading, compare with what is placed (file name, size, spec): the same image is not sent again.
+- The version must be editable (`PREPARE_FOR_SUBMISSION` or rejected).
+- `screenshots apply:true` deletes the locale's screenshots before uploading (`overwrite_screenshots`): send every
+  size each time, never a partial set.
+- An occupied creative placement is replaced only with `overwrite:true`, after the operator's OK: Apple replaces by
+  delete then create, a failure can leave it empty. Compare with what is placed (file name, size, spec) first.
 - After placing, the operator checks App Store Connect's preview on iPhone and iPad (safe area); creative assets
   are not in fastlane's HTML preview.
 

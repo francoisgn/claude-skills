@@ -1,6 +1,6 @@
 ---
 name: app-publish
-description: Publishing one of the operator's iOS apps end to end — App Store visuals, listing texts, device build, TestFlight and App Store through Xcode Cloud branch promotions, submission and release. Use first for any "publish", "release", "TestFlight", "App Store", "fiche App Store", "mise en ligne", "soumettre à Apple", "/app-publish" request, or to know where an app stands in App Store Connect; it routes to the plugin's other skills (appstore-visuals, appstore-listing, app-site-pages, app-device-build, testflight, appstore-release), whose shared tools are in the plugin's tools/ (asc/, fastlane/).
+description: Publishing one of the operator's iOS apps end to end — App Store visuals, listing texts, device build, TestFlight and App Store through Xcode Cloud branch promotions, submission and release. Use first for any "publish", "release", "TestFlight", "App Store", "fiche App Store", "mise en ligne", "soumettre à Apple", "/app-publish" request, or to know where an app stands in App Store Connect; it routes to the plugin's other skills (app-onboard for a repository not plugged in yet, appstore-visuals, appstore-listing, appstore-compliance, app-site-pages, app-device-build, testflight, appstore-release), whose shared tools are in the plugin's tools/ (asc/, fastlane/).
 ---
 
 # /app-publish
@@ -12,10 +12,12 @@ which, in what order, and what only the operator does.
 
 | # | Step | Skill | Engine | Who |
 |---|---|---|---|---|
+| – | A repository not plugged in yet: audit, questions, config, app record, branches, Xcode Cloud | `app-onboard` | `asc/repo-audit.py` (read-only) | agent prepares, operator answers and clicks |
 | 0 | Where does the app stand? (App Store Connect and the app's pages on the site) | this one | `asc/asc-state.py`, `asc/site-pages.py` (read-only; `--fill` writes the local fiche) | agent |
 | 1 | Visuals: storyboard, captures, layout, header and search assets | `appstore-visuals` | `gfx/` + fastlane `creative_assets` | agent produces, operator validates the storyboard and the upload |
 | 2 | Listing texts: name, subtitle, description, keywords, URLs (from the app's pages, `site-pages.py --fill`) | `appstore-listing` | `fiche.json` + fastlane `metadata` | agent drafts, operator validates before sending |
 | 2a | Public pages behind the URLs (presentation, support, privacy policy) on francois-g.com | `app-site-pages` | the site's Astro pages + `skills/app-site-pages/scripts/` | agent builds, operator validates push, PR and merge |
+| 2b | What App Review asks: privacy, age rating, rights, categories, review notes, gaps in the app | `appstore-compliance` | `compliance.json` + `asc/asc-compliance.py` | agent proposes, operator validates; App Privacy by hand |
 | 3 | Dev build on the operator's device | `app-device-build` | fastlane `device_build` + `devicectl` | agent, install after the operator's OK |
 | 4 | TestFlight | `testflight` | promotion PR → Xcode Cloud, then `asc/asc-testflight.py` | operator merges the promotion |
 | 5 | App Store: build, Nouveautés, submission, release | `appstore-release` | promotion PR → Xcode Cloud, then `asc/asc-release.py` | operator merges and confirms the submission |
@@ -23,20 +25,26 @@ which, in what order, and what only the operator does.
 TestFlight and the App Store are **never** fed by a local upload: Xcode Cloud archives, signs and uploads on the
 promotion of the integration branch to the TestFlight branch, then of that branch to the App Store branch (branch
 model A of the Belayline harness: `<integration>` → `beta` → `master`, merge commits). fastlane only does what
-Xcode Cloud does not: listing texts, creative assets, device builds.
+Xcode Cloud does not: listing texts, screenshots, creative assets, device builds.
+
+Read [`references/lessons.md`](references/lessons.md) before producing or sending anything: each line cost a real
+publication time. Apple's rules and their dates: [`references/apple-docs.md`](references/apple-docs.md).
 
 ## A new app, fast and the same every time
 
-1. App config with its `site.slug` (`${CLAUDE_PLUGIN_ROOT}/examples/app.example.json`).
+1. `/app-publish:app-onboard`: audit, questions asked once, app config with its `site.slug`, app record, branches,
+   Xcode Cloud.
 2. `asc-state.py <app>` (step 0): what is empty in App Store Connect, and whether the app's pages answer 200.
 3. Pages missing → `/app-publish:app-site-pages` (2a); once deployed, `site-pages.py <app> --fiche <f> --fill`
    puts the three URLs in the fiche, then `/app-publish:appstore-listing` sends it.
-4. Visuals, TestFlight, App Store: steps 1, 3 to 5.
+4. `/app-publish:appstore-compliance` (2b) **before** the build to submit: its findings often need a new build.
+5. Visuals, TestFlight, App Store: steps 1, 3 to 5; `asc-preflight.py <app>` is the go / no-go before a submission.
 
 ## Gates (never crossed without the operator's explicit OK in the conversation)
 
 - Opening or merging a promotion PR (`beta`, `master`): the operator's call. An agent never opens one unasked.
-- Sending texts or images to App Store Connect (`apply:true`), replacing a placed asset (`overwrite:true`).
+- Sending texts or images to App Store Connect (`apply:true`), replacing a placed asset (`overwrite:true`),
+  writing compliance fields (`asc-compliance.py --apply`), above all over a value already there (`--overwrite`).
 - Submitting for review (`asc-release.py --submit`, typed confirmation), releasing a version, adding external
   TestFlight testers (Apple beta review).
 - Installing on a physical device.
@@ -67,7 +75,8 @@ buys **one** more attempt; if it fails, report and ask again.
 
 One file per app, outside this plugin (`APP_PUBLISH_APPS` overrides the folder; the operator's files are
 versioned in dotfiles), no secret: `name`, `bundle_id`, `team_id`, `asc_app_id`, `repo`, `local_path`, `project`,
-`scheme`, `configuration`, `primary_locale`, `fiche` (path of `fiche.json` in the repo), `site` (`slug` of the app's
+`scheme`, `configuration`, `primary_locale`, `devices` (`iphone`, `ipad`), `login` (the app has one), `fiche` and
+`compliance` (paths of `fiche.json` and `compliance.json` in the repo), `site` (`slug` of the app's
 pages on francois-g.com, `base` optional: the three listing URLs derive from it), `branches`
 (`integration`, `testflight`, `app_store`), `xcode_cloud` (`testflight_workflow`, `app_store_workflow`: workflow
 names in App Store Connect), `allow_provisioning_updates`. Start from `${CLAUDE_PLUGIN_ROOT}/examples/app.example.json`. Add an app only with
@@ -85,9 +94,13 @@ key is stored with `/secret-store`.
 ```sh
 P="${CLAUDE_PLUGIN_ROOT}/tools"
 python3 "$P/asc/asc-state.py" <app>                      # read-only: versions, empty fields, builds, groups, placements
+python3 "$P/asc/asc-preflight.py" <app>                  # read-only: go / no-go before a submission
+python3 "$P/asc/repo-audit.py" <repo> [--draft-config]   # read-only: an app repository, before plugging it in
+python3 "$P/asc/asc-compliance.py" <app> [--file <f> [--apply [--overwrite <field>]]]  # age, rights, categories, notes
+python3 "$P/asc/fiche-diff.py" <app> --fiche <f> [--base <last sent>]  # read-only: live texts, manual edits
 python3 "$P/asc/fiche-check.py" <fiche.json> [--partial]  # Apple's limits, URLs, keywords
 python3 "$P/asc/site-pages.py" <app> [--fiche <f> [--fill [--force]]]  # pages 200? fiche URLs = pages? fill empty ones
-(cd "$P" && fastlane lanes)                              # device_build, metadata, creative_assets
+(cd "$P" && fastlane lanes)                              # device_build, metadata, screenshots, creative_assets
 python3 "$P/asc/asc-testflight.py" <app> --commit <sha> [--what-to-test f.txt --apply]
 python3 "$P/asc/asc-release.py" <app> --commit <sha> --version X.Y.Z [--whats-new f.txt] [--submit]
 ```
@@ -101,8 +114,8 @@ python3 "$P/asc/asc-release.py" <app> --commit <sha> --version X.Y.Z [--whats-ne
 
 ## What the API cannot do (checklist for the operator, in App Store Connect)
 
-App Privacy questionnaire (publish), age rating questionnaire, content rights, category (or fastlane
-`primary_category`), App Review contact and notes, adding in-app purchases to a submission, export compliance when
+Creating the app record, App Privacy questionnaire (publish), agreements and EU trader status, App Review contact and
+demo account (typed by the operator, never through a file), adding in-app purchases to a submission, export compliance when
 `ITSAppUsesNonExemptEncryption` is not set in the build, reading Apple's messages.
 
 ## Output
