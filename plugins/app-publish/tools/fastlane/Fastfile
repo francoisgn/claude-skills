@@ -4,7 +4,9 @@
 #   (cd "$F" && fastlane device_build app:hfr-beta out:<dossier>)
 #   (cd "$F" && fastlane metadata app:hfr-beta fiche:<fiche.json>)               # vérification seule
 #   (cd "$F" && fastlane metadata app:hfr-beta fiche:<fiche.json> apply:true)    # envoi des textes
+#   base:<fiche.json> : dernière fiche envoyée ; refuse d'écraser un texte retouché à la main dans App Store Connect
 #   partial:true : envoie une fiche incomplète (URL pas encore en ligne) ; les champs vides ne sont pas touchés
+#   (cd "$F" && fastlane screenshots app:hfr-beta dir:<dossier de tailles> [apply:true])
 #   (cd "$F" && fastlane creative_assets app:hfr-beta header:<png> search:<png> [overwrite:true] [apply:true])
 #
 # TestFlight et App Store passent par la promotion de branche (Xcode Cloud) : aucune lane d'envoi de binaire ici.
@@ -66,6 +68,9 @@ platform :ios do
     fiche_path = File.expand_path(options[:fiche] || UI.user_error!('pass fiche:<fiche.json>'))
     checker = File.expand_path('../asc/fiche-check.py', __dir__)
     sh('python3', checker, fiche_path, *(truthy(options[:partial]) ? ['--partial'] : []))
+    # Écart avec ce qui est en ligne ; avec base:<dernière fiche envoyée>, s'arrête sur une retouche faite à la main.
+    base = options[:base] ? ['--base', File.expand_path(options[:base])] : []
+    sh('python3', File.expand_path('../asc/fiche-diff.py', __dir__), options[:app], '--fiche', fiche_path, *base)
     fiche = JSON.parse(File.read(fiche_path))
     locale = fiche.fetch('locale')
     info = fiche['appInfoLocalization'] || {}

@@ -44,7 +44,7 @@ The same inventory, as text:
 
 | Plugin | Skills | What for |
 |---|---|---|
-| [`app-publish`](plugins/app-publish) | `app-publish`, `appstore-visuals`, `appstore-listing`, `app-site-pages`, `app-device-build`, `testflight`, `appstore-release` | Publish an iOS app end to end: App Store visuals, listing texts, its public pages on the operator's site, device build, TestFlight and App Store through Xcode Cloud branch promotions, submission and release |
+| [`app-publish`](plugins/app-publish) | `app-publish`, `app-onboard`, `appstore-visuals`, `appstore-listing`, `appstore-compliance`, `app-site-pages`, `app-device-build`, `testflight`, `appstore-release` | Publish an iOS app end to end: App Store visuals, listing texts, its public pages on the operator's site, device build, TestFlight and App Store through Xcode Cloud branch promotions, submission and release |
 | [`repo-bootstrap`](plugins/repo-bootstrap) | `repo-bootstrap` | Bootstrap a repository the house way: Belayline harness, README to the standard, Excalidraw diagrams, header banner and social preview, discoverability (description, topics, website), labels |
 | [`readme`](plugins/readme) | `readme-style` | One house style for every README (banner header, grouped badges, languages and license on top, visual + text, source map) and a drift audit across repositories |
 | [`secrets`](plugins/secrets) | `secret-store` | Store a key or password in the macOS login keychain and hand it off as a password-less KeePass `.kdbx`; the value never enters the conversation |
@@ -95,10 +95,16 @@ version in `plugins/<plugin>/.claude-plugin/plugin.json`, then `claude plugin up
 
 ### app-publish
 
+- Start with a repository: `/app-publish:app-onboard <repo>` audits it (`tools/asc/repo-audit.py`), asks the open questions
+  once, prepares the app config, the App Store Connect record, the promotion branches and the Xcode Cloud workflows.
+- App Review: `appstore-compliance` keeps the age rating, categories, rights and review notes in a versioned
+  `compliance.json`, compares it with App Store Connect and checks the app against the guidelines that cause rejections;
+  `tools/asc/asc-preflight.py` is the go / no-go before a submission.
+- Nothing the operator typed in App Store Connect is replaced silently: `fiche-diff.py` and `asc-compliance.py` stop on it.
 - Public pages: an app config's `site.slug` gives its three listing URLs on the operator's site; `tools/asc/site-pages.py`
   checks they answer 200 and fills `fiche.json`, `asc-state.py` flags missing pages (skill `app-site-pages`).
 - Engines: `tools/asc/` (App Store Connect API, Python standard library + `openssl`, dry run by default) and
-  `tools/fastlane/Fastfile` (fastlane 2.243.0+: device build, listing texts, creative assets). TestFlight and the
+  `tools/fastlane/Fastfile` (fastlane 2.243.0+: device build, listing texts, screenshots, creative assets). TestFlight and the
   App Store are fed only by Xcode Cloud on branch promotions; nothing uploads a binary from the Mac.
 - App configs live outside the plugin, one JSON per app in `~/.config/app-publish/apps/` (or `$APP_PUBLISH_APPS`);
   model: [`examples/app.example.json`](plugins/app-publish/examples/app.example.json).

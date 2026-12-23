@@ -1,0 +1,46 @@
+{
+  "_doc": "Compliance fields of a demo app (asc-compliance.py). No contact, phone or demo account here: the operator types them in App Store Connect. Values of ageRating: Apple's API attributes.",
+  "app": {
+    "contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"
+  },
+  "categories": {
+    "primary": "FINANCE",
+    "secondary": "PRODUCTIVITY"
+  },
+  "version": {
+    "copyright": "2026 Example Holder",
+    "releaseType": "MANUAL"
+  },
+  "review": {
+    "demoAccountRequired": false,
+    "notes_file": "review-notes.txt"
+  },
+  "ageRating": {
+    "advertising": false,
+    "ageAssurance": false,
+    "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+    "contests": "NONE",
+    "datingAndRelationships": false,
+    "gambling": false,
+    "gamblingSimulated": "NONE",
+    "gunsOrOtherWeapons": "NONE",
+    "healthOrWellnessTopics": false,
+    "horrorOrFearThemes": "NONE",
+    "lootBox": false,
+    "matureOrSuggestiveThemes": "NONE",
+    "medicalOrTreatmentInformation": "NONE",
+    "messagingAndChat": false,
+    "parentalControls": false,
+    "profanityOrCrudeHumor": "NONE",
+    "sexualContentGraphicAndNudity": "NONE",
+    "sexualContentOrNudity": "NONE",
+    "sharedLocation": false,
+    "socialMedia": false,
+    "socialMediaAgeRestricted": false,
+    "unrestrictedWebAccess": false,
+    "userGeneratedContent": false,
+    "violenceCartoonOrFantasy": "NONE",
+    "violenceRealistic": "NONE",
+    "violenceRealisticProlongedGraphicOrSadistic": "NONE"
+  }
+}

@@ -45,6 +45,10 @@ class FicheCheckTests(unittest.TestCase):
         self.assertTrue(any("promotionalText" in e for e in errors))
         self.assertTrue(any("keywords" in e for e in errors))
 
+    def test_keywords_are_counted_in_bytes(self):
+        self.assertEqual(fiche_check.check(fiche(keywords="é" * 50)), [])
+        self.assertTrue(any("bytes" in e for e in fiche_check.check(fiche(keywords="é" * 51))))
+
     def test_missing_required_field_blocks_unless_partial(self):
         data = fiche(supportUrl="")
         self.assertTrue(any("supportUrl" in e for e in fiche_check.check(data)))

@@ -36,8 +36,8 @@ texts (`appstore-listing`; captions, subtitle and keywords tell the same story),
   « à trancher » is asked, not decided.
 - The screen shown in a screenshot is the real app, captured from the simulator with demo data.
   Never a recreated screen, never real personal data.
-- Visuals are heavy binaries: never committed to git. They are archived per published version
-  (reference, section 8).
+- Visuals are heavy binaries: not committed to git by default, archived per published version (reference,
+  section 8). An app repository may decide otherwise (HFR β versions its published cards): ask at the start.
 
 ## Steps
 
@@ -55,7 +55,9 @@ texts (`appstore-listing`; captions, subtitle and keywords tell the same story),
    storyboard before any image is produced.
 5. **Produce**: capture the real screens (`capture.md`), then lay them out with `gfx/`; reuse the project's own
    chain if it has one.
-6. **Check**: the reference's checklist (section 9), every language, every device; then the full
+6. **Check**: open **every final image at full size**, one by one (a contact sheet hides a focus frame or a clipped
+   clock): focus frames, status bar, empty panes, overlays, theme, real data. Then the reference's checklist
+   (section 9), every language, every device; then the full
    verification of every placement against the local set, inherited placements included.
 7. **Archive** the published set with its version.
 

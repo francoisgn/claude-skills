@@ -29,6 +29,10 @@ Part of the publication chain (`app-publish`). TestFlight is fed only by Xcode C
 5. **Report**: build number, state, groups, link
    `https://appstoreconnect.apple.com/apps/<asc_app_id>/testflight/ios`.
 
+A build is delivered when someone can install it: a group with no tester is a red line, and only the operator adds
+testers. Builds expire after 90 days. The TestFlight app does not show the store page: its header and screenshots
+are checked in App Store Connect.
+
 ## Not done here
 
 - External testers and Apple's beta review: the operator, in App Store Connect.

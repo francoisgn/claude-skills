@@ -9,11 +9,11 @@ Part of the publication chain (`app-publish`). The submission is always the oper
 
 ## Before the promotion
 
-1. `asc-state.py <app>`: every required field filled (red lines are blockers), screenshots for every required
-   device size, creative assets placed if wanted, privacy policy URL answering 200.
+1. `asc-preflight.py <app>`: no red line except the build, which comes with the promotion; the operator confirms its
+   list of what the API cannot show.
 2. The visuals checklist (`appstore-visuals`, reference section 9) and the listing checks (`appstore-listing`).
-3. The operator's checklist of what the API cannot do (the `app-publish` skill): App Privacy published, age
-   rating, category, App Review contact and notes, in-app purchases added to the submission.
+3. `/app-publish:appstore-compliance` done on **this** build: review notes that match it, App Privacy published, the
+   first in-app purchase of each type and the header and search images in the same submission.
 4. The build to ship has been on TestFlight and the operator has tried it.
 5. Version: `MARKETING_VERSION` bumped as the app repository does it; Nouveautés drafted from the changes since the
    last live version (user-visible, in the app's language, 4000 max), shown to the operator.

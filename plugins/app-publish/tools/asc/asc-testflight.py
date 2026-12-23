@@ -46,6 +46,25 @@ def set_what_to_test(client: asc.Asc, build_id: str, locale: str, text: str) -> 
     asc.ok(f"« What to Test » set ({locale})")
 
 
+def report_groups(client: asc.Asc, app: str, build_id: str) -> None:
+    """Groupes qui ont le build, et leurs testeurs (l'API refuse GET /v1/builds/{id}/betaGroups : on part du groupe)."""
+    reached = False
+    for g in client.get_all(f"/v1/apps/{app}/betaGroups"):
+        name = g["attributes"].get("name", "?")
+        if build_id not in {b["id"] for b in client.get_all(f"/v1/betaGroups/{g['id']}/builds")}:
+            continue
+        reached = True
+        testers = len(client.get_all(f"/v1/betaGroups/{g['id']}/betaTesters"))
+        if testers:
+            asc.ok(f"in group '{name}': {testers} tester(s)")
+        else:
+            asc.warn(f"in group '{name}', which has no tester: nobody can install it until the operator adds one")
+    if not reached:
+        asc.warn(
+            "not listed in any TestFlight group yet: check again in a few minutes, then the workflow's post-action"
+        )
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Follow a TestFlight build made by Xcode Cloud after a promotion.")
     p.add_argument("app", help="app config key (~/.config/app-publish/apps/<key>.json)")
@@ -71,11 +90,7 @@ def main() -> int:
         )
         if build is None:
             return 0
-        groups = client.get_all(f"/v1/builds/{build['id']}/betaGroups")
-        if groups:
-            asc.ok("distributed to: " + ", ".join(g["attributes"].get("name", "?") for g in groups))
-        else:
-            asc.warn("not in any TestFlight group yet: check the workflow's TestFlight post-action")
+        report_groups(client, app, build["id"])
         if text:
             set_what_to_test(client, build["id"], args.locale or cfg.get("primary_locale", "fr-FR"), text)
         if not args.apply:
