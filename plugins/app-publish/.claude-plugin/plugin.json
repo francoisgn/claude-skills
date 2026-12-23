@@ -1,6 +1,6 @@
 {
   "name": "app-publish",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "description": "Publish an iOS app end to end: App Store visuals, listing texts, public pages, device build, TestFlight and App Store through Xcode Cloud branch promotions, submission and release.",
   "author": { "name": "francoisgn" },
   "keywords": ["ios", "app-store", "testflight", "fastlane", "xcode-cloud", "app-store-connect"]

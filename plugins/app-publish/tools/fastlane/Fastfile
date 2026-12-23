@@ -103,6 +103,55 @@ platform :ios do
     deliver(params)
   end
 
+  desc 'Screenshots of the editable version: dir:<folder of size folders> [locale] [apply:true]; replaces the locale set; never submits'
+  lane :screenshots do |options|
+    cfg = app_config(options[:app])
+    locale = options[:locale] || cfg.fetch('primary_locale')
+    dir = File.expand_path(options[:dir] || UI.user_error!('pass dir:<folder with one sub-folder per size>'))
+    # Un sous-dossier par taille (iphone-large/, ipad-13/…), fichiers triés par nom = ordre sur la fiche.
+    sets = Dir.children(dir).sort.map { |d| File.join(dir, d) }.select { |d| File.directory?(d) }
+    UI.user_error!("no size folder in #{dir}") if sets.empty?
+    files = []
+    sets.each do |set|
+      pngs = Dir.glob(File.join(set, '*.{png,jpg,jpeg}')).sort
+      UI.user_error!("#{File.basename(set)}: #{pngs.size} files, Apple takes 1 to 10") unless (1..10).cover?(pngs.size)
+      pngs.each do |f|
+        out = sh('sips', '-g', 'pixelWidth', '-g', 'pixelHeight', '-g', 'hasAlpha', f, log: false)
+        w = out[/pixelWidth: (\d+)/, 1]
+        h = out[/pixelHeight: (\d+)/, 1]
+        UI.user_error!("#{f}: has an alpha channel, Apple refuses it") if out =~ /hasAlpha: yes/
+        UI.message("#{File.basename(set)}/#{File.basename(f)} #{w}x#{h}")
+      end
+      files << [File.basename(set), pngs]
+    end
+    unless truthy(options[:apply])
+      UI.important("Check only, nothing sent: would replace the #{locale} screenshots of #{cfg.fetch('bundle_id')} " \
+                   "with #{files.sum { |_, p| p.size }} files in #{files.size} sizes")
+      next
+    end
+    require 'tmpdir'
+    Dir.mktmpdir('app-publish-shots') do |staging|
+      # deliver lit <dossier>/<locale>/ et reconnaît la taille d'écran aux pixels.
+      target = File.join(staging, locale)
+      FileUtils.mkdir_p(target)
+      files.each { |set, pngs| pngs.each { |f| FileUtils.cp(f, File.join(target, "#{set}-#{File.basename(f)}")) } }
+      asc_api_key!
+      deliver(
+        app_identifier: cfg.fetch('bundle_id'),
+        team_id: cfg['asc_team_id'],
+        screenshots_path: staging,
+        skip_binary_upload: true,
+        skip_metadata: true,
+        skip_screenshots: false,
+        overwrite_screenshots: true,
+        skip_app_version_update: true,
+        submit_for_review: false,
+        run_precheck_before_submit: false,
+        force: true
+      )
+    end
+  end
+
   desc 'Product page header and search results assets (iOS 27+); verify only unless apply:true; never submits'
   lane :creative_assets do |options|
     cfg = app_config(options[:app])
