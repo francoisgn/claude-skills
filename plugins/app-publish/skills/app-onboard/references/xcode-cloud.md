@@ -11,7 +11,8 @@ runs: first TestFlight build on 2026-12-23.
 - If a `.xcconfig` sets the bundle identifier, set it in the target's Signing & Capabilities first.
 - `ITSAppUsesNonExemptEncryption` is in the build, or every build waits for an answer. Apple's own encryption only
   (HTTPS, Keychain, CryptoKit): no document needed. An algorithm not provided by the system, on sale in France: a
-  French declaration. The answer is the operator's.
+  French declaration. The answer is the operator's, and a document takes time: raise it at the audit, not at the first
+  build (a password manager that ships Argon2 or Twofish is that case).
 - Uploads need Xcode 26 / SDK 26 or later and a target of iOS 13 or later (read 2026-12-23; check
   <https://developer.apple.com/news/upcoming-requirements/>).
 

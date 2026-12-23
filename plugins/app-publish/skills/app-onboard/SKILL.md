@@ -20,7 +20,8 @@ python3 "$P/asc/repo-audit.py" <repo>                  # project, schemes, versi
 python3 "$P/asc/repo-audit.py" <repo> --draft-config   # app config draft, unknown values are null
 ```
 
-It reads the tracked files statically: open the file behind each 🟠 / 🔴 line before calling it a gap. Then read what it
+Fetch first and audit an **up-to-date** checkout of the integration branch (a detached worktree when the clone is behind
+or in use): a stale clone reports gaps already closed. It reads the tracked files statically: open the file behind each 🟠 / 🔴 line before calling it a gap. Then read what it
 cannot: README, decision records, changelog, open issues about a release. Show the operator one table: what is ready,
 what is missing, what blocks a first build.
 
@@ -31,6 +32,9 @@ Answer from the repository first; ask only what is left, in one message, numbere
 « 1A 2B 3A » is a full reply. Write each answer where the table says the same day. Never ask one of them twice.
 
 ## 3. App config
+
+An app can be half plugged in: look for its record (`GET /v1/apps`), its workflows and a release issue before creating
+anything, and tell the session already working on that repository.
 
 `<apps folder>/<key>.json` from the draft (`${CLAUDE_PLUGIN_ROOT}/examples/app.example.json` shows every field). Only
 values read in the repository, given by the operator or read in App Store Connect; an unknown value stays `null`.

@@ -40,7 +40,7 @@ REASON_APIS = {
 # Fonctions qui changent les réponses de conformité (âge, confidentialité, revue).
 SIGNALS = {
     "in-app browser (unrestricted web access)": r"SFSafariViewController|WKWebView",
-    "sign-in": r"(?i)\b(log[iI]n|sign[iI]n)(View|Screen|Model|Service|Flow)|SecureField\(",
+    "sign-in": r"(?i)\b(log[iI]n|sign[iI]n)(View|Screen|Model|Service|Flow)",
     "account creation": r"(?i)create[A-Z_]?account|sign[uU]p(View|Screen|Model)",
     "in-app purchase": r"\bStoreKit\b|Product\.products",
     "location": r"CLLocationManager|CLLocationUpdate",
@@ -49,22 +49,47 @@ SIGNALS = {
     "Sign in with Apple": r"ASAuthorizationAppleIDProvider|SignInWithAppleButton",
     "health data": r"\bHKHealthStore\b",
 }
+# Algorithmes que le système ne fournit pas : embarqués dans l'app, ils changent la réponse d'export (déclaration
+# française pour une distribution en France, page « Export compliance documentation for encryption » d'Apple).
+OWN_CRYPTO = (
+    r"\b(?:struct|enum|class|func)\s+\w*(Argon2|ChaCha20|Salsa20|Twofish|Serpent|BLAKE2|BLAKE3|[Ss]crypt|OpenSSL)"
+)
 SECRET_FILE = re.compile(r"(^|/)(Secrets?\.xcconfig|\.env|.*\.p8|.*\.p12|.*\.mobileprovision)$", re.IGNORECASE)
 
 
+def clean_env() -> dict[str, str]:
+    """Environnement sans les variables qui désignent un dépôt : dans un hook git, GIT_DIR et GIT_INDEX_FILE
+    l'emportent sur `git -C <dépôt>` et feraient lire (ou écrire) le dépôt du hook. GIT_CONFIG_* est gardé."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k.startswith(("GIT_CONFIG", "GIT_SSH"))}
+
+
+def git(repo: Path, *args: str) -> subprocess.CompletedProcess:
+    cmd = ["git", "-C", str(repo), *args]
+    return subprocess.run(cmd, capture_output=True, check=False, timeout=60, env=clean_env())
+
+
 def tracked(repo: Path) -> list[str]:
-    out = subprocess.run(["git", "-C", str(repo), "ls-files", "-z"], capture_output=True, check=False, timeout=60)
+    out = git(repo, "ls-files", "-z")
     if out.returncode != 0:
         raise SystemExit(f"{repo} is not a git repository")
     return [f for f in out.stdout.decode("utf-8", "replace").split("\0") if f]
 
 
 def branches(repo: Path) -> list[str]:
-    refs = ["refs/heads", "refs/remotes/origin"]
-    cmd = ["git", "-C", str(repo), "for-each-ref", "--format=%(refname)", *refs]
-    out = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=60)
-    names = {re.sub(r"^refs/(heads|remotes/origin)/", "", r) for r in out.stdout.split()}
+    out = git(repo, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin")
+    names = {re.sub(r"^refs/(heads|remotes/origin)/", "", r) for r in out.stdout.decode().split()}
     return sorted(names - {"HEAD"})
+
+
+def behind(repo: Path) -> int | None:
+    """Commits de retard sur la branche suivie (références locales, sans réseau) ; None sans branche suivie."""
+    out = git(repo, "rev-list", "--count", "HEAD..@{upstream}")
+    return int(out.stdout) if out.returncode == 0 else None
+
+
+def resolve(value: str, variables: dict[str, str]) -> str:
+    """Remplace $(VAR) par sa valeur lue dans les .xcconfig suivis ; laisse $(VAR) si elle est inconnue."""
+    return re.sub(r"\$\((\w+)\)", lambda m: variables.get(m.group(1), m.group(0)), value)
 
 
 def read(path: Path) -> str:
@@ -83,6 +108,12 @@ def settings(pbxproj: str) -> dict[str, list[str]]:
     return out
 
 
+def app_ids(ids: list[str]) -> list[str]:
+    """Identifiants d'app : sans les tests ni les extensions (préfixées par l'identifiant de l'app)."""
+    kept = [b for b in ids if "test" not in b.lower()]
+    return [b for b in kept if not any(b != o and b.startswith(o + ".") for o in kept)]
+
+
 def audit(repo: Path) -> dict:
     files = tracked(repo)
     f: list[tuple[str, str, str]] = []  # (niveau, sujet, message)
@@ -90,7 +121,17 @@ def audit(repo: Path) -> dict:
     if not projects:
         f.append(("ko", "project", "no tracked .xcodeproj (generated project? commit it or generate it in ci_scripts)"))
     pbx = "\n".join(read(repo / p / "project.pbxproj") for p in projects)
-    st = settings(pbx)
+    xcconfig = "\n".join(read(repo / x) for x in files if x.endswith(".xcconfig") and not SECRET_FILE.search(x))
+    variables = dict(re.findall(r"^\s*(\w+)\s*=\s*(.*?)\s*(?://.*)?$", xcconfig, re.MULTILINE))
+    st = {k: [resolve(v, variables) for v in vals] for k, vals in settings(pbx).items()}
+    for key in SETTINGS:  # réglage posé seulement dans un .xcconfig
+        if not st[key] and variables.get(key):
+            st[key] = [resolve(variables[key], variables)]
+    late = behind(repo)
+    if late:
+        f.append(("ko", "clone", f"{late} commit(s) behind its upstream: audit an up-to-date checkout, not this one"))
+    elif late is None:
+        f.append(("warn", "clone", "no upstream branch: check that this checkout is the current integration branch"))
     schemes = sorted({m.group(1) for x in files if (m := re.search(r"xcshareddata/xcschemes/(.+)\.xcscheme$", x))})
     swift = [x for x in files if x.endswith(".swift") and not re.search(r"(^|/)[^/]*Tests?/", x)]
     code = {x: read(repo / x) for x in swift}
@@ -101,7 +142,7 @@ def audit(repo: Path) -> dict:
 
     if projects:
         f.append(("ok", "project", ", ".join(projects)))
-        ids = [b for b in st["PRODUCT_BUNDLE_IDENTIFIER"] if "test" not in b.lower()]
+        ids = app_ids(st["PRODUCT_BUNDLE_IDENTIFIER"])
         f.append(("ok" if len(ids) == 1 else "warn", "bundle id", ", ".join(ids) or "not in the project file"))
         f.append(
             ("ok" if schemes else "ko", "shared schemes", ", ".join(schemes) or "none: Xcode Cloud needs a shared one")
@@ -162,6 +203,15 @@ def audit(repo: Path) -> dict:
         if hits:
             signals[name] = hits[:3]
             f.append(("warn", "to declare or check", f"{name}: {', '.join(hits[:3])}"))
+    crypto = sorted({m for t in code.values() for m in re.findall(OWN_CRYPTO, t)})
+    if crypto:
+        f.append(
+            (
+                "warn",
+                "encryption",
+                f"algorithms shipped with the app: {', '.join(crypto)}; export documents may be needed",
+            )
+        )
     hosts = sorted({h for t in code.values() for h in re.findall(r'"https://([A-Za-z0-9.-]+\.[a-z]{2,})', t)})
     if hosts:
         f.append(("warn", "hosts in the code", ", ".join(hosts[:25]) + (" …" if len(hosts) > 25 else "")))
@@ -211,7 +261,7 @@ def draft_config(repo: Path, a: dict) -> dict:
     st = a["settings"]
     return {
         "name": None,
-        "bundle_id": only([b for b in st["PRODUCT_BUNDLE_IDENTIFIER"] if "test" not in b.lower()]),
+        "bundle_id": only(app_ids(st["PRODUCT_BUNDLE_IDENTIFIER"])),
         "team_id": only(st["DEVELOPMENT_TEAM"]),
         "asc_app_id": None,
         "repo": None,

@@ -15,6 +15,7 @@ catch it, put the check in the tool and say so here.
 | HFR β: `beta` was created as an orphan branch | create promotion branches from the integration branch | `app-onboard` § 5 |
 | HFR β: a processed build, and a group with nobody in it | a build is delivered when a tester can install it | `asc-testflight.py` |
 | HFR β: a release type left on automatic | set `MANUAL` explicitly | `asc-preflight.py` |
+| Kadbix, 2026-12: the audit ran on a clone 9 commits late and reported a privacy manifest already merged | fetch, then audit the integration branch as it is on the server | `repo-audit.py` |
 
 ## Working with the operator
 
