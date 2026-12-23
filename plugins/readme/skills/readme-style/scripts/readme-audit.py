@@ -10,6 +10,7 @@ Options: --seo (description, topics, website via gh api; V6 on a private reposit
 
 import argparse
 import json
+import os
 import re
 import struct
 import subprocess
@@ -442,7 +443,13 @@ def progress_drift(repo: Path):
         return []
     try:
         code = subprocess.run(
-            [sys.executable, str(script), "--check"], cwd=repo, capture_output=True, text=True, timeout=120, check=False
+            [sys.executable, str(script), "--check"],
+            cwd=repo,
+            env=clean_env(),
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
         ).returncode
     except (OSError, subprocess.SubprocessError):
         code = 2
@@ -453,12 +460,49 @@ def progress_drift(repo: Path):
     return [(ORANGE, "P0", "progress block not compared with the issues (no token, network, or markers)")]
 
 
+# Set by git for a hook (pre-commit from a worktree exports GIT_DIR, GIT_INDEX_FILE): they would override -C.
+# `git rev-parse --local-env-vars` plus the hook-only ones; GIT_CONFIG_* stay (safe.directory, URL rewrites).
+GIT_LOCATION_VARS = frozenset(
+    {
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_IMPLICIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_QUARANTINE_PATH",
+        "GIT_GRAFT_FILE",
+        "GIT_SHALLOW_FILE",
+        "GIT_REPLACE_REF_BASE",
+        "GIT_NO_REPLACE_OBJECTS",
+        "GIT_PREFIX",
+        "GIT_NAMESPACE",
+        "GIT_INTERNAL_SUPER_PREFIX",
+    }
+)
+
+
+def clean_env() -> dict:
+    """The caller's environment without the variables that would point git at another repository."""
+    return {k: v for k, v in os.environ.items() if k not in GIT_LOCATION_VARS}
+
+
+def git(repo: Path, *args: str, check: bool = False, timeout: float | None = None) -> subprocess.CompletedProcess:
+    """git -C repo in a clean environment; without check, a missing git answers like a failed command."""
+    cmd = ["git", "-C", str(repo), *args]
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, env=clean_env(), check=check, timeout=timeout)
+    except OSError:
+        if check:
+            raise
+        return subprocess.CompletedProcess(cmd, 127, "", "")
+
+
 def markdown_pages(repo: Path) -> list:
     """The repository's Markdown pages: tracked files when git answers, else a walk that skips hidden and vendored folders."""
     try:
-        out = subprocess.run(
-            ["git", "-C", str(repo), "ls-files", "-z", "*.md"], capture_output=True, text=True, check=True, timeout=30
-        ).stdout
+        out = git(repo, "ls-files", "-z", "*.md", check=True, timeout=30).stdout
         pages = [repo / f for f in out.split("\0") if f]
     except (OSError, subprocess.SubprocessError):
         skip = {"node_modules", "vendor", "Pods", "build", "dist"}
@@ -495,9 +539,7 @@ def github_slug(url: str) -> str | None:
 
 def github_meta(repo: Path) -> dict | None:
     """The repository's GitHub fields through `gh api`, or None (no remote, no gh, no network)."""
-    url = subprocess.run(
-        ["git", "-C", str(repo), "remote", "get-url", "origin"], capture_output=True, text=True, check=False
-    ).stdout.strip()
+    url = git(repo, "remote", "get-url", "origin").stdout.strip()
     slug = github_slug(url)
     if not slug:
         return None
@@ -514,12 +556,7 @@ def github_meta(repo: Path) -> dict | None:
 
 
 def _commit_time(repo: Path, path: Path) -> int | None:
-    out = subprocess.run(
-        ["git", "-C", str(repo), "log", "-1", "--format=%ct", "--", path.name],
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.strip()
+    out = git(repo, "log", "-1", "--format=%ct", "--", path.name).stdout.strip()
     return int(out) if out else None
 
 
