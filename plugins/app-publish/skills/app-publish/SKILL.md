@@ -44,19 +44,23 @@ Xcode Cloud does not: listing texts, creative assets, device builds.
 
 Everything else (reading state, drafting, dry runs, checks) is free.
 
-## Retry bound (3 attempts at the same step, then the operator)
+## Retry bound (3 failed attempts at the same step, then the operator)
 
-Free steps can still loop. **Three failed attempts at the same step**, then stop and report to the operator before
-a 4th: the step, each attempt (what changed, the error it ended on), and what you would try next. Go on only with
-their go, given in the conversation.
+Free steps can still loop. **After three failed attempts at the same step**, stop before a 4th and report to the
+operator: the step, each attempt (what changed, the error it ended on), and what you would try next. Their go
+buys **one** more attempt; if it fails, report and ask again.
 
-- What counts: a build that fails (`app-device-build` step 3), a review round that still finds something to fix
-  (`app-site-pages` § 6), a promotion whose Xcode Cloud run fails (`testflight`). Rerunning a check that failed
-  on the network or a timeout, unchanged, is not an attempt.
-- Count across sessions where you can: commits, PR comments, the work folder's README. Not sure of the count →
-  count high.
-- When asking for a step that needs the operator anyway (a new promotion), say which attempt it is:
-  "attempt 2 of 3 after build 41 failed on …".
+- Same step: the same skill step for the same app and target (version, page set), whatever the error or the
+  override tried.
+- What counts: a failed build (`app-device-build` step 3), a review round that still finds something to fix
+  (`app-site-pages` § 6), a failed Xcode Cloud run after a promotion (`testflight`, `appstore-release`), an App
+  Review rejection (`appstore-release`). A rerun after a network error or a timeout, with nothing changed, is not
+  an attempt, up to three such reruns; a build, Xcode Cloud, review or App Review failure is never one.
+- Count across sessions: commits, PR comments, the work folder's README. Not sure of the count → count high.
+- No operator in the conversation (scheduled or delegated run): stop at the bound and leave the report in the
+  work folder's README.
+- When asking for a step that needs the operator anyway (a new promotion, a new submission), say which attempt
+  it is: "attempt 2 of 3 after build 41 failed on …".
 - The app repository's own bound wins when it is stricter (its AGENTS.md / CLAUDE.md, harness rules).
 
 ## App config (`~/.config/app-publish/apps/<key>.json`)
