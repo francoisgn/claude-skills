@@ -133,6 +133,11 @@ def language(locale: str) -> str:
     return locale if locale.startswith("zh-") else locale.split("-")[0]
 
 
+def declared_same(data: dict, key: str) -> bool:
+    """`"same_text_ok": ["keywords"]` dans la fiche : texte volontairement identique à une autre langue."""
+    return key in (data.get("same_text_ok") or [])
+
+
 def consistency(
     found: dict[str, dict], primary: str | None = None, partial: bool = False
 ) -> list[tuple[str, str, str]]:
@@ -155,28 +160,39 @@ def consistency(
                         level = "warn" if partial else "ko"
                         out.append((level, loc, f"{section}.{key}: empty, filled in {filled[0]}"))
     for section, key in TRANSLATED:
-        for i, loc in enumerate(order):
+        for loc in order:
             text = value(found[loc], section, key)
-            same = [o for o in order[:i] if language(o) != language(loc) and value(found[o], section, key) == text]
-            if text and same:
-                out.append(("ko", loc, f"{section}.{key}: same text as {same[0]}, not translated"))
+            same = [o for o in order if language(o) != language(loc) and value(found[o], section, key) == text]
+            if not text or not same or loc == primary or declared_same(found[loc], key):
+                continue  # la locale principale est la référence : l'erreur est dite sur l'autre
+            # Un texte court s'écrit parfois pareil dans les deux écritures du chinois.
+            chinese = key in ("subtitle", "keywords") and all(x.startswith("zh-") for x in (loc, *same))
+            level = "warn" if chinese else "ko"
+            out.append((level, loc, f"{section}.{key}: same text as {same[0]}, one of them is not translated"))
     return out
 
 
-def page_errors(cfg: dict, locale: str, data: dict) -> list[str]:
-    """URL du site de l'app qui ne sont pas celles de la langue de la fiche (une URL d'un autre site est libre)."""
+def same_page(url: str) -> str:
+    """Forme comparable d'une URL : sans www, requête ni ancre, avec le « / » final."""
+    return re.sub(r"^https://www\.", "https://", re.split(r"[?#]", url)[0]).rstrip("/") + "/"
+
+
+def page_findings(cfg: dict, locale: str, data: dict) -> list[tuple[str, str]]:
+    """URL du site de l'app dans une autre langue que la fiche (la forme exacte est contrôlée par site-pages.py ; une
+    URL d'un autre site est libre)."""
     lang = apppages.language_of(cfg, locale)
-    if lang is None:
-        return []
-    root = apppages.urls(cfg)["marketingUrl"]
-    folder = apppages.languages(cfg)[apppages.default_language(cfg)]
-    root = root[: len(root) - len(folder)] if folder else root
+    home, folder = apppages.urls(cfg)["marketingUrl"], apppages.languages(cfg)[apppages.default_language(cfg)]
+    root = same_page(home[: len(home) - len(folder)])
     out = []
     for attr, want in apppages.urls(cfg, lang).items():
         section = apppages.PAGES[attr][0]
         have = value(data, section, attr)
-        if have.startswith(root) and have != want:
-            out.append(f"{section}.{attr}: {have} is not the {lang} page, expected {want}")
+        if not have or not same_page(have).startswith(root):
+            continue
+        if lang is None:
+            out.append(("warn", f"{section}.{attr}: the site has no page in the language of {locale}"))
+        elif same_page(have) != same_page(want):
+            out.append(("ko", f"{section}.{attr}: {have} is not the {lang} page, expected {want}"))
     return out
 
 
@@ -212,16 +228,16 @@ def main() -> int:
             ui.info(f"{locale} ({path.name})")
         errors = check(data, partial=args.partial)
         try:
-            errors += page_errors(cfg, locale, data) if cfg.get("site") else []
+            pages = page_findings(cfg, locale, data) if cfg.get("site") else []
         except apppages.NoSite as e:
             raise asc.Fail(str(e)) from e
         sizes(data)
-        if several:
-            for level, loc, msg in across:
-                if loc == locale and level == "warn":
-                    ui.warn(prefix + msg)
-                elif loc == locale:
-                    errors.append(msg)
+        mine = [(level, msg) for level, loc, msg in across if loc == locale] if several else []
+        for level, msg in pages + mine:
+            if level == "warn":
+                ui.warn(prefix + msg)
+            else:
+                errors.append(msg)
         for e in errors:
             ui.ko(prefix + e)
         failed = failed or bool(errors)

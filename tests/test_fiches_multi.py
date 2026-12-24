@@ -176,10 +176,25 @@ class FichesTests(Folder):
 
     def test_expected_locales_only_for_a_config_with_one_file_per_locale(self):
         cfg = json.loads(self.config.read_text(encoding="utf-8"))
-        self.assertEqual(sorted(fiches.expected(cfg)), sorted(TEXTS))
+        self.assertEqual(fiches.expected(cfg), (sorted(TEXTS), None))
         self.assertIsNone(fiches.expected({**cfg, "fiche": "docs/app-store/fiche.json"}))
         self.assertIsNone(fiches.expected({"name": "x"}))
-        self.assertEqual(fiches.expected({**cfg, "local_path": str(self.dir / "gone")}), [])
+
+    def test_an_unreadable_set_is_said_not_ignored(self):
+        cfg = json.loads(self.config.read_text(encoding="utf-8"))
+        for bad in ({"local_path": str(self.dir / "gone")}, {"local_path": None}, {"fiche": "docs/gone"}):
+            locales, problem = fiches.expected({**cfg, **bad})
+            self.assertEqual(locales, [])
+            self.assertTrue(problem)
+        self.path("fr-FR").rename(self.path("fr"))
+        self.assertIn("fiche.fr.json", fiches.expected(cfg)[1])
+
+    def test_a_folder_with_one_fiche_gives_its_locale(self):
+        for locale in TEXTS:
+            self.path(locale).unlink()
+        (self.listing / "fiche.json").write_text(json.dumps(fiche("fr-FR")))
+        cfg = {"fiche": "docs/app-store", "local_path": str(self.dir)}
+        self.assertEqual(fiches.expected(cfg), (["fr-FR"], None))
 
 
 class CheckTests(Folder):
@@ -249,6 +264,30 @@ class CheckTests(Folder):
         self.edit("es-ES", "appStoreVersionLocalization", description=english)
         self.consistency_error("es-ES: appStoreVersionLocalization.description: same text as en-US", "--partial")
 
+    def test_two_translations_with_the_same_text_are_both_named(self):
+        french = fiche("fr-FR")["appStoreVersionLocalization"]["description"]
+        self.edit("es-ES", "appStoreVersionLocalization", description=french)
+        for one, other in (("es-ES", "fr-FR"), ("fr-FR", "es-ES")):
+            self.consistency_error(f"{one}: appStoreVersionLocalization.description: same text as {other}")
+            self.consistency_error("same text", "--app", self.config, "--locale", one)
+        self.assertEqual(self.check(self.pattern, "--app", self.config, "--locale", "ar-SA")[0], 0)
+
+    def test_a_short_text_shared_by_both_chinese_scripts_is_a_warning(self):
+        hant = {**fiche("zh-Hans"), "locale": "zh-Hant"}
+        hant["appStoreVersionLocalization"]["description"] = "您的密碼只保存在您的裝置上。"
+        self.write("zh-Hant", hant)
+        code, out = self.check(self.pattern)
+        self.assertEqual(code, 0, out)
+        self.assertIn("zh-Hant: appInfoLocalization.subtitle: same text as zh-Hans", out)
+
+    def test_a_fiche_may_declare_a_field_deliberately_identical(self):
+        for locale in ("en-US", "fr-FR"):
+            self.edit(locale, "appStoreVersionLocalization", keywords="KeePass,KDBX,TOTP")
+        self.consistency_error("fr-FR: appStoreVersionLocalization.keywords", "--app", self.config)
+        data = json.loads(self.path("fr-FR").read_text(encoding="utf-8"))
+        self.write("fr-FR", {**data, "same_text_ok": ["keywords"]})
+        self.assertEqual(self.check(self.pattern, "--app", self.config)[0], 0)
+
     def test_two_locales_of_one_language_may_share_their_texts(self):
         self.write("en-GB", {**fiche("en-US"), "locale": "en-GB"})
         code, out = self.check(self.pattern, "--app", self.config)
@@ -261,6 +300,22 @@ class CheckTests(Folder):
     def test_an_url_of_another_language_is_an_error(self):
         self.edit("es-ES", "appStoreVersionLocalization", supportUrl=BASE + "fr/support/")
         self.consistency_error("es-ES: appStoreVersionLocalization.supportUrl", "--app", self.config)
+
+    def test_variants_of_an_url_are_read_as_the_same_page(self):
+        host = "https://francois-g.com/kadbix"
+        for url, code in ((host, 1), (host + "/support/", 1), (host + "/es/support", 0), (BASE + "es/support/#faq", 0)):
+            self.edit("es-ES", "appStoreVersionLocalization", supportUrl=url)
+            self.assertEqual(self.check(self.pattern, "--app", self.config)[0], code, url)
+
+    def test_a_language_the_site_does_not_have_is_a_warning(self):
+        german = fiche("en-US")
+        german.update(locale="de-DE")
+        german["appInfoLocalization"]["subtitle"] = "Passwort-Tresor"
+        german["appStoreVersionLocalization"].update(description="Nur auf dem Gerät.", keywords="tresor,geheim")
+        self.write("de-DE", german)
+        code, out = self.check(self.pattern, "--app", self.config)
+        self.assertEqual(code, 0, out)
+        self.assertIn("the site has no page in the language of de-DE", out)
 
     def test_the_primary_locale_must_have_its_file(self):
         self.path("en-US").unlink()
@@ -517,6 +572,12 @@ class StateTests(unittest.TestCase):
         }
         red = [m for level, m in preflight.findings(s, KADBIX) if level == "ko"]
         self.assertTrue(any(m.startswith("fr-FR: not in App Store Connect") for m in red), red)
+        gone = copy.deepcopy(s)
+        del gone["editable_version"]["localizations"]["es-ES"]
+        for state in (gone, asc_state.select(gone, "es-ES")):
+            red = [m for level, m in preflight.findings(state, KADBIX) if level == "ko"]
+            self.assertTrue(any(m.startswith("es-ES: ") and "version 1.0" in m for m in red), red)
+        self.assertIn("es-ES: no texts in version 1.0", quiet(asc_state.report, gone)[1])
         del s["app_info"]["es-ES"]
         red = [m for level, m in preflight.findings(s, KADBIX) if level == "ko"]
         self.assertTrue(any(m.startswith("es-ES: ") and "app information" in m for m in red), red)
@@ -525,8 +586,8 @@ class StateTests(unittest.TestCase):
 class ReleaseNotesTests(unittest.TestCase):
     """Un seul fichier « Nouveautés » ne doit pas écraser les autres langues."""
 
-    def run_notes(self, locales):
-        calls = []
+    def run_notes(self, locales, primary="en-US"):
+        self.calls = calls = []
 
         class Client:
             def get_all(self, *_a, **_k):
@@ -535,18 +596,45 @@ class ReleaseNotesTests(unittest.TestCase):
             def request(self, _method, path, *_a, **_k):
                 calls.append(path.rsplit("/", 1)[1])
 
-        quiet(release.set_whats_new, Client(), "v", "Notes", "en-US")
+        quiet(release.set_whats_new, Client(), "v", "Notes", primary)
         return calls
 
-    def test_one_locale_is_filled_whatever_its_code(self):
-        self.assertEqual(self.run_notes({"fr-FR": ""}), ["fr-FR"])
+    def test_an_app_with_one_fiche_fills_every_locale_as_before(self):
+        self.assertEqual(self.run_notes({"fr-FR": "", "en-US": ""}, None), ["fr-FR", "en-US"])
 
     def test_several_locales_fill_the_primary_one_only(self):
         self.assertEqual(self.run_notes({"en-US": "", "es-ES": "Novedades"}), ["en-US"])
 
-    def test_an_empty_translation_stops_before_writing(self):
-        with self.assertRaises(asc.Fail):
-            self.run_notes({"en-US": "", "es-ES": ""})
+    def test_an_empty_translation_or_an_unknown_primary_stops_before_writing(self):
+        for locales in ({"en-US": "", "es-ES": ""}, {"fr-FR": "x", "es-ES": "x"}):
+            with self.assertRaises(asc.Fail):
+                self.run_notes(locales)
+            self.assertEqual(self.calls, [])
+
+    def test_the_stop_comes_before_the_wait_for_the_build_even_in_a_dry_run(self):
+        cfg = {**KADBIX, "local_path": "/nowhere"}
+        locs = [{"id": x, "attributes": {"locale": x, "whatsNew": ""}} for x in ("en-US", "es-ES")]
+        client = unittest.mock.Mock(get_all=lambda *_a, **_k: locs)
+        wait = unittest.mock.Mock()
+        with tempfile.TemporaryDirectory() as tmp:
+            notes = Path(tmp, "notes.txt")
+            notes.write_text("Notes")
+            argv = ["t", "kadbix", "--commit", "a" * 40, "--version", "1.1", "--whats-new", str(notes)]
+            with (
+                unittest.mock.patch.object(sys, "argv", argv),
+                unittest.mock.patch.multiple(
+                    asc,
+                    load_app=lambda _k: cfg,
+                    token_from_env=FakeToken,
+                    Asc=lambda *_a: client,
+                    app_id=lambda *_a: "1",
+                    wait_xcode_cloud_build=wait,
+                ),
+                unittest.mock.patch.object(release, "prepare_version", lambda *_a: ({"id": "v"}, False)),
+                self.assertRaises(asc.Fail),
+            ):
+                quiet(release.main)
+        wait.assert_not_called()
 
 
 HARNESS = r"""
@@ -556,18 +644,18 @@ require 'fileutils'
 LANES = {}
 CALLS = []
 module UI
-  def self.user_error!(m) = raise(m)
-  def self.important(m) = CALLS << ['ui', m]
-  def self.message(_m) = nil
-  def self.success(_m) = nil
+  def self.user_error!(m); raise(m); end
+  def self.important(m); CALLS << ['ui', m]; end
+  def self.message(_m); end
+  def self.success(_m); end
 end
-def default_platform(*) = nil
-def opt_out_usage(*) = nil
-def desc(*) = nil
-def platform(_) = yield
-def lane(name, &block) = LANES[name] = block
-def app_store_connect_api_key(**) = nil
-def sh(*cmd, **)
+def default_platform(*); end
+def opt_out_usage(*); end
+def desc(*); end
+def platform(_); yield; end
+def lane(name, &block); LANES[name] = block; end
+def app_store_connect_api_key(**_); end
+def sh(*cmd, **_)
   return "pixelWidth: 10\npixelHeight: 20\nhasAlpha: no\n" if cmd[0] == 'sips'
   CALLS << ['sh', cmd.map { |c| File.basename(c.to_s) }]
   ''
@@ -681,6 +769,13 @@ class LaneTests(Folder):
             calls, sent = self.lane("screenshots", app="kadbix", dir=root, apply="true", **extra)
             self.assertIsNone(sent)
             self.assertEqual(calls[-1][0], "error")
+        for wrong in ("en-us", "fr", "fr_FR"):
+            alone = self.dir / "alone" / wrong / wrong
+            alone.mkdir(parents=True)
+            (alone / "01.png").write_bytes(b"x")
+            calls, sent = self.lane("screenshots", app="kadbix", dir=alone.parent, apply="true")
+            self.assertIsNone(sent)
+            self.assertIn(wrong, calls[-1][1])
         self.shots(("en-UK",))
         calls, sent = self.lane("screenshots", app="kadbix", dir=root, apply="true")
         self.assertIsNone(sent)

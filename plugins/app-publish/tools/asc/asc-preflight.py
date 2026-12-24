@@ -104,10 +104,12 @@ def findings(s: dict, cfg: dict) -> list[tuple[str, str]]:
         add(not empty, f"{locale}: app information filled", f"{locale}: empty, required: {empty}")
     for locale in state_tool.absent(s):
         f.append(("ko", f"{locale}: not in App Store Connect yet, created only by a send (metadata apply:true)"))
-    if s.get("fiche_locales") == []:
-        f.append(("warn", "no fiche file found where the app config's 'fiche' and 'local_path' point"))
+    for locale in state_tool.without_version(s):
+        f.append(("ko", f"{locale}: no texts in version {ev['version']} in that language"))
+    if s.get("fiche_problem"):
+        f.append(("warn", f"locales not compared with the repository: {s['fiche_problem']}"))
     for locale, fields in ev["localizations"].items():
-        if locale not in s["app_info"]:
+        if locale in (s.get("fiche_locales") or []) and locale not in s["app_info"]:
             f.append(("ko", f"{locale}: no app information in that language (name, privacy policy URL)"))
         empty = [k for k, req in state_tool.VERSION_FIELDS if req and not fields.get(k)]
         add(not empty, f"{locale}: listing texts filled", f"{locale}: empty, required: {empty}")

@@ -95,7 +95,7 @@ def collect(client: asc.Asc, cfg: dict) -> dict:
     out |= pages(cfg)
     expected = fiches.expected(cfg)
     if expected is not None:
-        out["fiche_locales"] = expected
+        out["fiche_locales"], out["fiche_problem"] = expected
     return out
 
 
@@ -142,6 +142,12 @@ def absent(s: dict) -> list[str]:
     """Locales attendues (fiches du dépôt, ou --locale) qu'App Store Connect n'a pas."""
     online = set(s["app_info"]) | set((s["editable_version"] or {}).get("localizations", {}))
     return [loc for loc in s.get("fiche_locales") or [] if loc not in online]
+
+
+def without_version(s: dict) -> list[str]:
+    """Locales attendues, présentes dans les informations de l'app mais pas dans la version modifiable."""
+    ev = s["editable_version"]
+    return [x for x in s.get("fiche_locales") or [] if ev and x in s["app_info"] and x not in ev["localizations"]]
 
 
 def site_findings(s: dict) -> list[tuple[str, str]]:
@@ -198,8 +204,10 @@ def report(s: dict) -> None:
             asc.info(f"  creative placements: {fields['creative_placements']}")
     for locale in absent(s):
         asc.warn(f"{locale}: not in App Store Connect yet, created only by a send (metadata apply:true)")
-    if s.get("fiche_locales") == []:
-        asc.warn("no fiche file found where the app config's 'fiche' and 'local_path' point")
+    for locale in without_version(s):
+        asc.warn(f"{locale}: no texts in version {ev['version']} in that language")
+    if s.get("fiche_problem"):
+        asc.warn(f"locales not compared with the repository: {s['fiche_problem']}")
     for b in s["recent_builds"]:
         asc.info(f"build {b['build']}: {b['processing']}, uploaded {b['uploaded']}, expired {b['expired']}")
     if not s["recent_builds"]:

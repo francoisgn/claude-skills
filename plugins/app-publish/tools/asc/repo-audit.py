@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fiches as listings
 import ui
 
 SETTINGS = (
@@ -239,10 +240,13 @@ def audit(repo: Path) -> dict:
     f.append(("ok" if len(br) > 1 else "warn", "branches", ", ".join(br[:12]) + (" …" if len(br) > 12 else "")))
     rules = [x for x in ("AGENTS.md", "CLAUDE.md", "docs/DELIVERY.md") if x in files]
     f.append(("ok" if rules else "warn", "repository rules", ", ".join(rules) or "no AGENTS.md / CLAUDE.md"))
-    fiches = [x for x in files if re.search(r"(^|/)fiche(\.[A-Za-z-]+)?\.json$", x)]
+    names = {"fiche.json"} | {f"fiche.{loc}.json" for loc in listings.LOCALES}
+    fiches = [x for x in files if Path(x).name in names]
     f.append(("ok" if fiches else "warn", "listing file", ", ".join(fiches) or "no fiche.json yet"))
     # Un fichier par locale : la config prend le motif, pas un des fichiers.
-    listing = list(dict.fromkeys(re.sub(r"fiche\.[A-Za-z-]+\.json$", "fiche.<locale>.json", x) for x in fiches))
+    listing = next((x for x in fiches if Path(x).name == "fiche.json"), None)
+    if fiches and not listing:
+        listing = str(Path(fiches[0]).with_name(f"fiche.{listings.MARK}.json"))
     return {
         "findings": [{"level": a, "topic": b, "message": c} for a, b, c in f],
         "projects": projects,
@@ -250,7 +254,7 @@ def audit(repo: Path) -> dict:
         "settings": st,
         "branches": br,
         "signals": signals,
-        "fiche": listing[0] if listing else None,
+        "fiche": listing,
     }
 
 

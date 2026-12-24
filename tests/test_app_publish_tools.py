@@ -134,6 +134,15 @@ class RepoAuditTests(unittest.TestCase):
             self.assertEqual((decoy / ".git/index").read_bytes(), index)
             self.assertEqual(run_git("-C", str(decoy), "log", "--format=%s").split(), ["decoy"])
 
+    def test_the_draft_config_finds_one_fiche_or_one_per_locale(self):
+        for files, want in (
+            (["fiche.json", "fiche.example.json"], "docs/fiche.json"),
+            (["fiche.en-US.json", "fiche.zh-Hans.json", "fiche.schema.json"], "docs/fiche.<locale>.json"),
+            (["fiche.example.json"], None),
+        ):
+            r = self.audit({"App.xcodeproj/project.pbxproj": PBX, **{f"docs/{f}": "{}" for f in files}})
+            self.assertEqual(r["fiche"], want)
+
     def test_the_draft_config_guesses_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = make_repo(Path(tmp), {"App.xcodeproj/project.pbxproj": PBX})

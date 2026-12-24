@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import asc
+import fiches
 
 
 def prepare_version(
@@ -69,18 +70,27 @@ def prepare_version(
     return created, first_release
 
 
-def set_whats_new(client: asc.Asc, version_id: str, notes: str, primary: str | None) -> None:
-    """Écrit les notes. Fiche en plusieurs langues : la locale principale seulement, les autres viennent de leur fiche
-    (lane `metadata`) et doivent déjà être remplies ; un texte dans une langue n'en écrase pas une autre."""
+def notes_locales(client: asc.Asc, version_id: str, primary: str | None) -> list[dict]:
+    """Locales où écrire les notes. App à une fiche (`primary` None) : toutes. Fiche en plusieurs langues : la locale
+    principale seulement ; les autres viennent de leur fiche (lane `metadata`) et doivent déjà être remplies."""
     locs = client.get_all(f"/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations")
-    if len(locs) > 1:
-        others = [x["attributes"] for x in locs if x["attributes"].get("locale") != primary]
-        empty = sorted(a.get("locale") or "?" for a in others if not (a.get("whatsNew") or "").strip())
-        if len(others) == len(locs):
-            raise asc.Fail(f"primary_locale {primary!r} is not a language of this version: « Nouveautés » not written")
-        if empty:
-            raise asc.Fail(f"« Nouveautés » empty for {empty}: send their fiche first (fastlane metadata)")
-        locs = [x for x in locs if x["attributes"].get("locale") == primary]
+    if primary is None:
+        return locs
+    mine = [x for x in locs if x["attributes"].get("locale") == primary]
+    if not mine:
+        raise asc.Fail(f"primary_locale {primary!r} is not a language of this version: « Nouveautés » not written")
+    empty = sorted(
+        x["attributes"].get("locale") or "?"
+        for x in locs
+        if x not in mine and not (x["attributes"].get("whatsNew") or "").strip()
+    )
+    if empty:
+        raise asc.Fail(f"« Nouveautés » empty for {empty}: send their fiche (fastlane metadata), then run this again")
+    return mine
+
+
+def set_whats_new(client: asc.Asc, version_id: str, notes: str, primary: str | None = None) -> None:
+    locs = notes_locales(client, version_id, primary)
     for loc in locs:
         client.request(
             "PATCH",
@@ -184,6 +194,12 @@ def main() -> int:
         version_obj, first_release = prepare_version(client, app, args.version, args.release_type, notes)
         if version_obj is None:
             return 0
+        primary = (cfg.get("primary_locale") or "") if fiches.several(cfg) else None
+        if primary is not None and notes and not first_release:  # avant l'attente du build, même à blanc
+            if version_obj["id"] == "dry-run":
+                asc.warn("version not created yet: « Nouveautés » of the other languages not checked")
+            else:
+                notes_locales(client, version_obj["id"], primary)
         build = asc.wait_xcode_cloud_build(client, app, args.commit, workflow, args.timeout, args.interval, dry_run)
         if build is None or dry_run:
             asc.ok("dry run finished: credentials, app, version and Xcode Cloud lookup are fine")
@@ -197,7 +213,7 @@ def main() -> int:
         if first_release:
             asc.info("first release: « Nouveautés » does not apply, skipped")
         elif notes:
-            set_whats_new(client, version_obj["id"], notes, cfg.get("primary_locale"))
+            set_whats_new(client, version_obj["id"], notes, primary)
         submit(client, app, version_obj["id"])
     finally:
         token.close()

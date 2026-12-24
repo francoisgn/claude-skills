@@ -18,7 +18,8 @@ Part of the publication chain (`app-publish`). The submission is always the oper
 5. Version: `MARKETING_VERSION` bumped as the app repository does it; Nouveautés drafted from the changes since the
    last live version (user-visible, in the app's language, 4000 max), shown to the operator.
    Several languages: `--whats-new` fills the primary locale only; the others come from their `fiche.<locale>.json`
-   (`fastlane metadata`), sent before the submission, which stops if one is empty.
+   (`fastlane metadata`), sent once the version exists. The command stops before waiting for the build if one is empty:
+   when it has just created the version, send the fiches, then run it again.
 
 ## Release
 

@@ -109,8 +109,14 @@ def add_locale_option(parser: argparse.ArgumentParser) -> None:
 
 
 def is_set(spec: Path) -> bool:
-    """La spec désigne-t-elle un fichier par locale (motif ou dossier) ?"""
-    return MARK in spec.name or spec.is_dir()
+    """La spec désigne-t-elle un fichier par locale (motif ou dossier, même absent) ?"""
+    return MARK in spec.name or spec.is_dir() or (spec.suffix != ".json" and not spec.exists())
+
+
+def several(cfg: dict) -> bool:
+    """La config d'app déclare-t-elle un fichier par locale ? (sans lire le disque)"""
+    fiche = str(cfg.get("fiche") or "")
+    return bool(fiche) and (MARK in fiche or not fiche.endswith(".json"))
 
 
 def _files(spec: Path) -> list[Path]:
@@ -180,15 +186,16 @@ def load(spec: Path, locale: str | None = None) -> dict[str, dict]:
     return {loc: data for loc, (_, data) in files(spec, locale).items()}
 
 
-def expected(cfg: dict) -> list[str] | None:
-    """Locales des fiches du dépôt (d'après les noms de fichiers), ou None si la config n'a qu'une fiche."""
-    if not cfg.get("fiche") or not cfg.get("local_path"):
+def expected(cfg: dict) -> tuple[list[str], str | None] | None:
+    """(locales des fiches du dépôt, problème de lecture), ou None si la config n'a qu'une fiche."""
+    if not several(cfg):
         return None
-    spec = Path(cfg["local_path"]).expanduser() / cfg["fiche"]
-    if not is_set(spec):
-        return None
-    names = (_name_locale(spec, p) for p in _files(spec))
-    return sorted(n for n in names if n in LOCALES)
+    if not cfg.get("local_path"):
+        return [], "the app config has no 'local_path': its fiche files cannot be read"
+    try:
+        return sorted(files(Path(cfg["local_path"]).expanduser() / cfg["fiche"])), None
+    except asc.Fail as e:
+        return [], str(e)
 
 
 def shots(folder: Path, locale: str | None, primary: str | None) -> dict[str, str]:
@@ -200,6 +207,11 @@ def shots(folder: Path, locale: str | None, primary: str | None) -> dict[str, st
     subs = sorted(d.name for d in folder.iterdir() if d.is_dir() and not d.name.startswith("."))
     found = [d for d in subs if d in LOCALES]
     if not found:
+        # « en-us », « fr » : une locale mal écrite, pas une taille ; sinon tout partirait dans la locale principale.
+        languages = {x.split("-")[0] for x in LOCALES}
+        wrong = [d for d in subs if re.fullmatch(r"[A-Za-z]{2}([-_][A-Za-z]{2,4})?", d) and d[:2].lower() in languages]
+        if wrong:
+            raise asc.Fail(f"{folder}: not App Store locale codes: {wrong}")
         target = locale or primary
         if not target:
             raise asc.Fail("no locale: pass locale:<code> or set primary_locale in the app config")
