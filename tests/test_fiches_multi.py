@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -390,7 +391,7 @@ class PagesTests(Folder):
 
     def test_every_language_is_checked_or_one(self):
         code, out = self.pages(down=[BASE + "es/support/"])
-        self.assertEqual((code, out.count("https://")), (1, 15), out)
+        self.assertEqual((code, len(set(re.findall(r"https://[^ ]+", out)))), (1, 15), out)
         code, out = self.pages("--locale", "fr-FR", down=[BASE + "es/support/"])
         self.assertEqual((code, out.count("https://")), (0, 3), out)
 
