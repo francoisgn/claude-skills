@@ -39,7 +39,7 @@ class RenderVisualsTest(unittest.TestCase):
         self.assets = self.tmp / "repo #1/docs/assets"  # a `#` and a space in the checkout path
         (self.assets / "src").mkdir(parents=True)
         shutil.copy(RENDER_VISUALS, self.assets / "src/render-visuals.sh")
-        for name in ("header.svg", "social-preview.html"):
+        for name in ("banner.svg", "social-preview.html"):
             (self.assets / name).write_text("<svg/>")
 
     def run_script(self, chrome):
@@ -51,14 +51,14 @@ class RenderVisualsTest(unittest.TestCase):
     def test_failing_chrome_is_ko(self):
         out = self.run_script("/bin/false" if Path("/bin/false").exists() else "/usr/bin/false")
         self.assertEqual(out.returncode, 1)
-        self.assertIn("ko: header.png not rendered", out.stderr)
+        self.assertIn("ko: banner.png not rendered", out.stderr)
 
     def test_chrome_that_writes_nothing_does_not_pass_on_the_old_png(self):
-        (self.assets / "header.png").write_bytes(b"old image")
+        (self.assets / "banner.png").write_bytes(b"old image")
         out = self.run_script(fake_chrome(self.tmp, "exit 0\n"))
         self.assertEqual(out.returncode, 1)
-        self.assertIn("ko: header.png not rendered (Chrome exit 0)", out.stderr)
-        self.assertFalse((self.assets / "header.png").exists())
+        self.assertIn("ko: banner.png not rendered (Chrome exit 0)", out.stderr)
+        self.assertFalse((self.assets / "banner.png").exists())
 
     def test_working_chrome_is_ok_and_gets_an_encoded_url(self):
         chrome = fake_chrome(
@@ -68,10 +68,10 @@ class RenderVisualsTest(unittest.TestCase):
         )
         out = self.run_script(chrome)
         self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertIn("ok: header.png", out.stdout)
+        self.assertIn("ok: banner.png", out.stdout)
         self.assertIn("ok: social-preview.png", out.stdout)
         urls = (self.tmp / "urls").read_text()
-        self.assertIn("repo%20%231/docs/assets/header.svg", urls)
+        self.assertIn("repo%20%231/docs/assets/banner.svg", urls)
 
 
 class RenderPyTest(unittest.TestCase):

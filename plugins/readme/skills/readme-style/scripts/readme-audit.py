@@ -206,8 +206,8 @@ def audit(repo: Path, stars: int | None, forced: str | None, check_files: bool =
         if not re.match(r"(<p[^>]*>\s*)?(<picture>|<img|!\[)", first):
             add(RED if prof == "app" else ORANGE, "H1", "header does not start with the banner")
         top_srcs = [s for _, s, _ in images(header) if not is_badge(s)]
-        if top_srcs and not re.search(r"docs/assets/header(-dark)?\.(png|jpg|svg)", top_srcs[0]):
-            add(ORANGE, "H1", f"banner path {top_srcs[0]!r}, expected docs/assets/header.png")
+        if top_srcs and not re.search(r"docs/assets/banner(-dark)?\.(png|jpg|svg)", top_srcs[0]):
+            add(ORANGE, "H1", f"banner path {top_srcs[0]!r}, expected docs/assets/banner.png")
         if check_files and top_srcs:
             sp = repo / "docs/assets/social-preview.png"
             if not sp.exists():

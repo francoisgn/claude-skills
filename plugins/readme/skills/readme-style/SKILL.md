@@ -28,9 +28,9 @@ before writing; it is the source of truth. Ideas taken from other projects, and 
    (`app-publish`). A badge that cannot be traced to a file or a live endpoint is not written.
 4. **Write the header** from the template of the profile, then the sections in canonical order with canonical names.
    Keep the project's own prose: restyle, do not rewrite what is true and well written.
-5. **Banner and social preview, one motif.** The banner (`docs/assets/header.png`, behind the README's title) and
+5. **Banner and social preview, one motif.** The banner (`docs/assets/banner.png`, behind the README's title) and
    the social preview (`docs/assets/social-preview.png`, the link preview on social networks and chats) share one
-   motif and one name; sources in `docs/assets/src/` (`header.html`, `social-preview.html`, the shared motif script),
+   motif and one name; sources in `docs/assets/src/` (`banner.html`, `social-preview.html`, the shared motif script),
    rendered by `${CLAUDE_PLUGIN_ROOT}/skills/readme-style/assets/render.js` (copied to `docs/assets/src/`): banner
    1280×360 at scale 2 (2560×720), preview 1280×640 at scale 1. A new repository: `/repo-bootstrap` writes both
    sources and the description, topics and website (its §4b, SEO). The banner stays light because the README carries the text; the preview stands

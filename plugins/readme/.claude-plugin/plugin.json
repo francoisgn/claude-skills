@@ -1,6 +1,6 @@
 {
   "name": "readme",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "One house style for the operator's READMEs: header banner and its social preview, centered tagline and grouped badges, languages and license on top, visual + text sections, a source map kept in sync, and a drift audit across repositories.",
   "author": { "name": "francoisgn" },
   "keywords": ["readme", "documentation", "badges", "consistency"]
