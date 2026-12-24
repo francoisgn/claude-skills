@@ -2,10 +2,12 @@
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "plugins/app-publish"
@@ -38,13 +40,20 @@ PBX = """
 """
 
 
+def run_git(*args: str) -> str:
+    """git sans les variables du hook qui lance les tests : sinon il écrirait dans le vrai dépôt."""
+    who = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.hooksPath=/dev/null"]
+    cmd = ["git", *who, *args]
+    return subprocess.run(cmd, check=True, capture_output=True, text=True, env=repo_audit.clean_env()).stdout
+
+
 def make_repo(root: Path, files: dict[str, str]) -> Path:
     for name, text in files.items():
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-    subprocess.run(["git", "init", "-q", str(root)], check=True, capture_output=True)
-    subprocess.run(["git", "-C", str(root), "add", "-A", "-f"], check=True, capture_output=True)
+    run_git("init", "-q", str(root))
+    run_git("-C", str(root), "add", "-A", "-f")
     return root
 
 
@@ -87,6 +96,43 @@ class RepoAuditTests(unittest.TestCase):
         r = self.audit({"App.xcodeproj/project.pbxproj": PBX, "Config/Secrets.xcconfig": "KEY = hunter2-value"})
         self.assertIn(("secrets", "ko"), self.levels(r))
         self.assertNotIn("hunter2-value", json.dumps(r))
+
+    def test_values_set_in_an_xcconfig_are_resolved_and_extensions_left_out(self):
+        pbx = 'PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID)";\nPRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).AutoFill";\n'
+        cfg = "APP_ID = app.example // the app\nDEVELOPMENT_TEAM = ABCDE12345\n"
+        r = self.audit({"App.xcodeproj/project.pbxproj": pbx, "Config/App.xcconfig": cfg})
+        self.assertEqual(repo_audit.app_ids(r["settings"]["PRODUCT_BUNDLE_IDENTIFIER"]), ["app.example"])
+        self.assertEqual(r["settings"]["DEVELOPMENT_TEAM"], ["ABCDE12345"])
+
+    def test_algorithms_shipped_with_the_app_are_reported(self):
+        r = self.audit({"App.xcodeproj/project.pbxproj": PBX, "Kit/Argon2.swift": "public enum Argon2 {}"})
+        self.assertIn(("encryption", "warn"), self.levels(r))
+
+    def test_a_clone_behind_its_upstream_is_red(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            up, clone = Path(tmp) / "up", Path(tmp) / "clone"
+            up.mkdir()
+            make_repo(up, {"App.xcodeproj/project.pbxproj": PBX})
+            run_git("-C", str(up), "commit", "-qm", "1")
+            run_git("clone", "-q", str(up), str(clone))
+            run_git("-C", str(up), "commit", "-q", "--allow-empty", "-m", "2")
+            run_git("-C", str(clone), "fetch", "-q")
+            self.assertIn(("clone", "ko"), self.levels(repo_audit.audit(clone)))
+
+    def test_the_repository_of_a_hook_is_neither_read_nor_written(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            decoy = make_repo(Path(tmp) / "decoy", {"decoy.txt": "x"})
+            run_git("-C", str(decoy), "commit", "-qm", "decoy")
+            config = (decoy / ".git/config").read_bytes()
+            index = (decoy / ".git/index").read_bytes()
+            hook = {"GIT_DIR": str(decoy / ".git"), "GIT_INDEX_FILE": str(decoy / ".git/index")}
+            with unittest.mock.patch.dict(os.environ, hook):
+                repo = make_repo(Path(tmp) / "app", {"App.xcodeproj/project.pbxproj": PBX})
+                run_git("-C", str(repo), "commit", "-qm", "app")
+                self.assertEqual(repo_audit.tracked(repo), ["App.xcodeproj/project.pbxproj"])
+            self.assertEqual((decoy / ".git/config").read_bytes(), config)
+            self.assertEqual((decoy / ".git/index").read_bytes(), index)
+            self.assertEqual(run_git("-C", str(decoy), "log", "--format=%s").split(), ["decoy"])
 
     def test_the_draft_config_guesses_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
