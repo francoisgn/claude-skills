@@ -35,7 +35,7 @@ What the Crédit Immo script adds, and why:
 | Capture once a second until two captures in a row are identical and not blank, with a time limit | Fades, programmed scrolls and animations must be over; a PNG under about 250 KB is a black screen |
 | A rejected capture is kept as `.rejected`, never as the PNG | A bad capture must not be taken for a real one |
 | Size check of every PNG, failure otherwise | A wrong simulator or orientation is caught before the layout |
-| iPhone Duo: unfold and rotate by hand, then run | Folding cannot be scripted; the script checks the inner display size |
+| iPhone Duo: unfold and rotate first, then run | `simctl` cannot fold it: use the position and rotation buttons of the simulator pane, or ask Claude to unfold it ([`claude-simulator.md`](../app-publish/references/claude-simulator.md)), else by hand; the script checks the inner display size |
 
 - iPad: disconnect the simulator's hardware keyboard before capturing (`swift scripts/sim-keyboard.swift <udid> off`), or
   iPadOS frames the selected row with its keyboard focus ring.

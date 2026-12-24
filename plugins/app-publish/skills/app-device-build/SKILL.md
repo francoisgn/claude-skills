@@ -5,7 +5,8 @@ description: Build one of the operator's iOS apps for development and install it
 
 # /app-device-build
 
-Part of the publication chain (`app-publish`). Runs on the operator's Mac only.
+Part of the publication chain (`app-publish`). Runs on the operator's Mac only. A check that does not need the physical
+device is faster in the simulator pane: [`claude-simulator.md`](../app-publish/references/claude-simulator.md).
 
 ## Steps
 
