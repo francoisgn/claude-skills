@@ -38,6 +38,6 @@ runs: first TestFlight build on 2026-12-23.
 1. A first promotion, then `asc-testflight.py <key> --commit <sha of the merge>`: it follows the run, waits for
    `VALID`, and names the groups and their testers.
 2. **A group without testers installs nothing.** Internal testers are App Store Connect users; the operator adds them.
-   Apple's help says Xcode Cloud builds are added to groups by hand; with the post-action and automatic distribution the
-   group received the build (HFR β). Believe what the tool reads, not the setting.
+   Xcode Cloud builds are added to groups by hand, even with automatic distribution (Apple's help; HFR β build 2):
+   `asc-testflight.py … --add-to-internal --apply`.
 3. On the device, check what the build shows: name, icon, version, and one feature that needs a key.
