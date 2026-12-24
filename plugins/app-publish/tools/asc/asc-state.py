@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """État d'une app dans App Store Connect, en lecture seule : versions, champs de la fiche vides ou remplis, builds
 récents, groupes TestFlight, emplacements « header » et « search results » ; et ses pages sur le site (bloc `site` de
-la config) : un GET par page (10 s au plus chacune), puis les URL saisies dans App Store Connect pour les locales
-françaises comparées aux pages attendues.
+la config) : un GET par page (10 s au plus chacune), puis les URL saisies dans App Store Connect comparées aux pages
+de la langue de chaque locale. Config avec une fiche par locale : les locales absentes d'App Store Connect sont dites.
 
     asc-state.py <app>            # <app> = clé de ~/.config/app-publish/apps/<app>.json
+    asc-state.py <app> --locale es-ES    # une seule locale
     asc-state.py <app> --json     # même contenu en JSON (pour un autre outil)
 
 Aucune écriture : seules des requêtes GET partent. Sortie en anglais.
@@ -20,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import apppages
 import asc
+import fiches
 
 # Champs de la fiche : (ressource, attribut, obligatoire pour soumettre).
 APP_INFO_FIELDS = [("name", True), ("subtitle", False), ("privacyPolicyUrl", True)]
@@ -90,7 +92,10 @@ def collect(client: asc.Asc, cfg: dict) -> dict:
     out["beta_groups"] = [
         {"name": g["attributes"].get("name"), "internal": g["attributes"].get("isInternalGroup")} for g in groups
     ]
-    out["site_pages"] = site_pages(cfg)
+    out |= pages(cfg)
+    expected = fiches.expected(cfg)
+    if expected is not None:
+        out["fiche_locales"], out["fiche_problem"] = expected
     return out
 
 
@@ -101,7 +106,7 @@ def _keep_urls(out: dict, attrs: dict, *names: str) -> None:
         urls[n] = attrs.get(n) or ""
 
 
-def site_pages(cfg: dict, status=apppages.http_status) -> dict | None:
+def site_pages(cfg: dict, status=None) -> dict | None:
     """Pages de l'app sur le site : None si la config n'a pas de bloc `site`."""
     try:
         return apppages.check(cfg, status)
@@ -109,22 +114,65 @@ def site_pages(cfg: dict, status=apppages.http_status) -> dict | None:
         return None
 
 
+def pages(cfg: dict, status=None) -> dict:
+    """`site_pages` (langue par défaut) et, si la config déclare des langues, `site_pages_by_language`."""
+    if not isinstance(cfg.get("site"), dict) or "languages" not in cfg["site"]:
+        return {"site_pages": site_pages(cfg, status)}
+    try:
+        by_language = {lang: apppages.check(cfg, status, lang) for lang in apppages.languages(cfg)}
+    except apppages.NoSite as e:
+        raise asc.Fail(str(e)) from e  # une erreur de saisie dans `languages` n'est pas « pas de pages »
+    return {"site_pages": by_language[apppages.default_language(cfg)], "site_pages_by_language": by_language}
+
+
+def select(s: dict, locale: str) -> dict:
+    """Le même état, réduit à une locale."""
+    keep = lambda d: {k: v for k, v in (d or {}).items() if k == locale}
+    out = {**s, "app_info": keep(s["app_info"]), "urls": keep(s.get("urls")), "fiche_locales": [locale]}
+    if s["editable_version"]:
+        ev = s["editable_version"]
+        out["editable_version"] = {**ev, "localizations": keep(ev["localizations"])}
+    if "site_pages_by_language" in s:
+        lang = apppages.match(locale, s["site_pages_by_language"])
+        out["site_pages_by_language"] = {k: v for k, v in s["site_pages_by_language"].items() if k == lang}
+    return out
+
+
+def absent(s: dict) -> list[str]:
+    """Locales attendues (fiches du dépôt, ou --locale) qu'App Store Connect n'a pas."""
+    online = set(s["app_info"]) | set((s["editable_version"] or {}).get("localizations", {}))
+    return [loc for loc in s.get("fiche_locales") or [] if loc not in online]
+
+
+def without_version(s: dict) -> list[str]:
+    """Locales attendues, présentes dans les informations de l'app mais pas dans la version modifiable."""
+    ev = s["editable_version"]
+    return [x for x in s.get("fiche_locales") or [] if ev and x in s["app_info"] and x not in ev["localizations"]]
+
+
 def site_findings(s: dict) -> list[tuple[str, str]]:
     """(niveau, message) sur les pages du site et les URL saisies dans App Store Connect."""
-    pages = s.get("site_pages")
-    if pages is None:
+    by_language = s.get("site_pages_by_language")
+    several = by_language is not None
+    if not several:
+        by_language = {next(iter(apppages.DEFAULT_LANGUAGES)): s.get("site_pages")}
+    if None in by_language.values():
         return [("warn", "no 'site' block in the app config: no public pages known; /app-publish:app-site-pages")]
     out = []
-    for attr, c in pages.items():
-        if c["status"] == 200:
-            out.append(("ok", f"site page {attr}: {c['url']}"))
-        else:
-            out.append(
-                ("ko", f"site page {attr}: {c['url']} answers {c['status'] or 'nothing'}; /app-publish:app-site-pages")
-            )
+    for lang, pages in by_language.items():
+        for attr, c in pages.items():
+            title = f"site page {attr}{f' ({lang})' if several else ''}: {c['url']}"
+            if c["status"] == 200:
+                out.append(("ok", title))
+            else:
+                out.append(("ko", f"{title} answers {c['status'] or 'nothing'}; /app-publish:app-site-pages"))
     for locale, urls in (s.get("urls") or {}).items():
-        if not apppages.same_language(locale):
-            continue  # les pages sont en français ; une autre locale peut avoir ses propres URL
+        lang = apppages.match(locale, by_language)
+        if lang is None:  # le site n'a pas cette langue ; la locale peut avoir ses propres URL
+            if several:
+                out.append(("warn", f"{locale}: no page in that language on the site (site.languages)"))
+            continue
+        pages = by_language[lang]
         for attr, have in urls.items():
             page = pages.get(attr)
             if not page or page["status"] != 200:
@@ -154,6 +202,12 @@ def report(s: dict) -> None:
             shots = fields["screenshot_sets"]
             (asc.ok if shots else asc.warn)(f"  screenshot sets: {shots}")
             asc.info(f"  creative placements: {fields['creative_placements']}")
+    for locale in absent(s):
+        asc.warn(f"{locale}: not in App Store Connect yet, created only by a send (metadata apply:true)")
+    for locale in without_version(s):
+        asc.warn(f"{locale}: no texts in version {ev['version']} in that language")
+    if s.get("fiche_problem"):
+        asc.warn(f"locales not compared with the repository: {s['fiche_problem']}")
     for b in s["recent_builds"]:
         asc.info(f"build {b['build']}: {b['processing']}, uploaded {b['uploaded']}, expired {b['expired']}")
     if not s["recent_builds"]:
@@ -179,13 +233,18 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Read-only App Store Connect state of an app.")
     p.add_argument("app", help="app config key (~/.config/app-publish/apps/<key>.json)")
     p.add_argument("--json", action="store_true", help="print JSON instead of the report")
+    fiches.add_locale_option(p)
     args = p.parse_args()
+    if args.locale:
+        fiches.known(args.locale)
     cfg = asc.load_app(args.app)
     token = asc.token_from_env()
     try:
         state = collect(asc.Asc(token, dry_run=True), cfg)
     finally:
         token.close()
+    if args.locale:
+        state = select(state, args.locale)
     if args.json:
         print(json.dumps(state, indent=1, ensure_ascii=False))
     else:

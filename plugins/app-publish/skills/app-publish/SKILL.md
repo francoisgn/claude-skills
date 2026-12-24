@@ -79,10 +79,32 @@ One file per app, outside this plugin (`APP_PUBLISH_APPS` overrides the folder; 
 versioned in dotfiles), no secret: `name`, `bundle_id`, `team_id`, `asc_app_id`, `repo`, `local_path`, `project`,
 `scheme`, `configuration`, `primary_locale`, `devices` (`iphone`, `ipad`), `login` (the app has one), `fiche` and
 `compliance` (paths of `fiche.json` and `compliance.json` in the repo), `site` (`slug` of the app's
-pages on francois-g.com, `base` optional: the three listing URLs derive from it), `branches`
+pages on francois-g.com, `base` optional: the three listing URLs derive from it; both take several languages, below), `branches`
 (`integration`, `testflight`, `app_store`), `xcode_cloud` (`testflight_workflow`, `app_store_workflow`: workflow
 names in App Store Connect), `allow_provisioning_updates`. Start from `${CLAUDE_PLUGIN_ROOT}/examples/app.example.json`. Add an app only with
 values read from its repository or App Store Connect, never guessed.
+
+### Several languages
+
+An app whose listing and pages exist in one language needs nothing here. For several:
+
+```json
+"primary_locale": "en-US",
+"fiche": "docs/app-store/fiche.<locale>.json",
+"site": {
+  "slug": "demo-app",
+  "paths": {"support": "support/", "privacy": "privacy/"},
+  "languages": {"en": "", "fr": "fr/", "es": "es/", "zh-Hans": "zh-hans/", "ar": "ar/"}
+}
+```
+
+- `fiche`: `<locale>` is written as is; one file per locale, named with Apple's code (`fiche.zh-Hans.json`), its `locale`
+  field equal to the name. A folder works too (its `fiche.<locale>.json` files).
+- `site.languages`: language → folder under `/<slug>/`; `""` is the root, the default language. A locale takes its exact
+  key (`pt-BR`), else its language (`es-MX` → `es`); `zh-Hant` never gets the `zh-Hans` pages. Absent: French at the root.
+- `site.paths`: the support and privacy pages, the same in every language. Absent: `assistance/` and `confidentialite/`.
+- Every tool works on all locales, or one with `--locale es-ES` (fastlane: `locale:es-ES`). Quote a pattern in the
+  shell: `'…/fiche.<locale>.json'`.
 
 ## Credentials
 
@@ -95,13 +117,14 @@ key is stored with `/secret-store`.
 
 ```sh
 P="${CLAUDE_PLUGIN_ROOT}/tools"
-python3 "$P/asc/asc-state.py" <app>                      # read-only: versions, empty fields, builds, groups, placements
-python3 "$P/asc/asc-preflight.py" <app>                  # read-only: go / no-go before a submission
+python3 "$P/asc/asc-state.py" <app> [--locale <l>]       # read-only: versions, empty fields, builds, groups, placements
+python3 "$P/asc/asc-preflight.py" <app> [--locale <l>]   # read-only: go / no-go before a submission
 python3 "$P/asc/repo-audit.py" <repo> [--draft-config]   # read-only: an app repository, before plugging it in
 python3 "$P/asc/asc-compliance.py" <app> [--file <f> [--apply [--overwrite <field>]]]  # age, rights, categories, notes
-python3 "$P/asc/fiche-diff.py" <app> --fiche <f> [--base <last sent>]  # read-only: live texts, manual edits
-python3 "$P/asc/fiche-check.py" <fiche.json> [--partial]  # Apple's limits, URLs, keywords
-python3 "$P/asc/site-pages.py" <app> [--fiche <f> [--fill [--force]]]  # pages 200? fiche URLs = pages? fill empty ones
+python3 "$P/asc/fiche-diff.py" <app> --fiche <f> [--base <last sent>] [--locale <l>]  # read-only: live texts, manual edits
+python3 "$P/asc/fiche-check.py" <f> [--app <app>] [--locale <l>] [--partial]  # Apple's limits, URLs, keywords, locales compared
+python3 "$P/asc/site-pages.py" <app> [--fiche <f> [--fill [--force]]] [--locale <l>]  # pages 200? fiche URLs = pages? fill empty ones
+# <f>: a fiche.json, a folder, or a quoted pattern 'fiche.<locale>.json'
 (cd "$P" && fastlane lanes)                              # device_build, metadata, screenshots, creative_assets
 python3 "$P/asc/asc-testflight.py" <app> --commit <sha> [--what-to-test f.txt --apply]
 python3 "$P/asc/asc-release.py" <app> --commit <sha> --version X.Y.Z [--whats-new f.txt] [--submit]

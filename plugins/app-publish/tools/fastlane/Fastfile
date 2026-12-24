@@ -7,6 +7,9 @@
 #   base:<fiche.json> : dernière fiche envoyée ; refuse d'écraser un texte retouché à la main dans App Store Connect
 #   partial:true : envoie une fiche incomplète (URL pas encore en ligne) ; les champs vides ne sont pas touchés
 #   (cd "$F" && fastlane screenshots app:hfr-beta dir:<dossier de tailles> [apply:true])
+#   Plusieurs langues : fiche: et base: prennent aussi un dossier ou un motif 'fiche.<locale>.json' (entre apostrophes),
+#   dir: un dossier par locale (en-US/iphone-large/…) ; locale:es-ES n'en traite qu'une. Une locale absente d'App Store
+#   Connect n'est créée qu'avec apply:true ; les textes envoyés sont alors relus en ligne.
 #   (cd "$F" && fastlane creative_assets app:hfr-beta header:<png> search:<png> [overwrite:true] [apply:true])
 #
 # TestFlight et App Store passent par la promotion de branche (Xcode Cloud) : aucune lane d'envoi de binaire ici.
@@ -14,6 +17,7 @@
 # Rien n'est jamais soumis à la revue depuis ce fichier (submit_for_review: false partout).
 
 require 'json'
+require 'open3'
 
 default_platform(:ios)
 opt_out_usage
@@ -35,6 +39,19 @@ def asc_api_key!
          .compact.map { |p| File.expand_path(p) }.find { |p| File.file?(p) }
   UI.user_error!('no .p8 key found (ASC_KEY_PATH or ~/.appstoreconnect/private_keys)') unless path
   app_store_connect_api_key(key_id: key_id, issuer_id: issuer, key_filepath: path)
+end
+
+# JSON d'un outil de asc/ (lecture des fiches et des dossiers de captures, la même que celle des scripts Python).
+def asc_tool_json(script, *args)
+  out, err, status = Open3.capture3('python3', File.expand_path("../asc/#{script}", __dir__), *args.map(&:to_s))
+  UI.user_error!(err.dup.force_encoding('UTF-8').scrub.strip) unless status.success?
+  JSON.parse(out)
+end
+
+# App en plusieurs langues : site par langue, ou fiche en un fichier par locale (motif ou dossier).
+def several_locales?(cfg, path)
+  site = cfg['site']
+  (site.is_a?(Hash) && site.key?('languages')) || path.include?('<locale>') || File.directory?(path)
 end
 
 def truthy(value)
@@ -62,22 +79,27 @@ platform :ios do
     )
   end
 
-  desc 'Texts of the listing from a fiche.json (verify only unless apply:true); never submits'
+  desc 'Texts of the listing from fiche.json, or one file per locale [locale] (verify only unless apply:true); never submits'
   lane :metadata do |options|
     cfg = app_config(options[:app])
     fiche_path = File.expand_path(options[:fiche] || UI.user_error!('pass fiche:<fiche.json>'))
     checker = File.expand_path('../asc/fiche-check.py', __dir__)
-    sh('python3', checker, fiche_path, *(truthy(options[:partial]) ? ['--partial'] : []))
+    differ = File.expand_path('../asc/fiche-diff.py', __dir__)
+    several = several_locales?(cfg, fiche_path)
+    only = options[:locale] ? ['--locale', options[:locale].to_s] : []
+    app = several ? ['--app', options[:app].to_s] : []
+    sh('python3', checker, fiche_path, *app, *only, *(truthy(options[:partial]) ? ['--partial'] : []))
     # Écart avec ce qui est en ligne ; avec base:<dernière fiche envoyée>, s'arrête sur une retouche faite à la main.
     base = options[:base] ? ['--base', File.expand_path(options[:base])] : []
-    sh('python3', File.expand_path('../asc/fiche-diff.py', __dir__), options[:app], '--fiche', fiche_path, *base)
-    fiche = JSON.parse(File.read(fiche_path))
-    locale = fiche.fetch('locale')
-    info = fiche['appInfoLocalization'] || {}
-    version = fiche['appStoreVersionLocalization'] || {}
-    localized = lambda do |value|
-      value.to_s.strip.empty? ? nil : { locale => value.to_s.strip }
+    sh('python3', differ, options[:app], '--fiche', fiche_path, *base, *only)
+    fiches = asc_tool_json('fiches.py', 'texts', fiche_path, *only)
+    # Une valeur par locale ; un champ vide partout n'est pas envoyé, un champ vide dans une locale n'y est pas touché.
+    localized = lambda do |section, key|
+      values = fiches.transform_values { |f| (f[section] || {})[key].to_s.strip }.reject { |_, v| v.empty? }
+      values.empty? ? nil : values
     end
+    info = ->(key) { localized.call('appInfoLocalization', key) }
+    version = ->(key) { localized.call('appStoreVersionLocalization', key) }
     params = {
       app_identifier: cfg.fetch('bundle_id'),
       team_id: cfg['asc_team_id'],
@@ -87,59 +109,71 @@ platform :ios do
       submit_for_review: false,
       run_precheck_before_submit: false,
       force: true, # pas d'aperçu HTML interactif
-      name: localized.call(info['name']),
-      subtitle: localized.call(info['subtitle']),
-      privacy_url: localized.call(info['privacyPolicyUrl']),
-      description: localized.call(version['description']),
-      keywords: localized.call(version['keywords']),
-      promotional_text: localized.call(version['promotionalText']),
-      release_notes: localized.call(version['whatsNew']),
-      support_url: localized.call(version['supportUrl']),
-      marketing_url: localized.call(version['marketingUrl'])
+      name: info.call('name'),
+      subtitle: info.call('subtitle'),
+      privacy_url: info.call('privacyPolicyUrl'),
+      description: version.call('description'),
+      keywords: version.call('keywords'),
+      promotional_text: version.call('promotionalText'),
+      release_notes: version.call('whatsNew'),
+      support_url: version.call('supportUrl'),
+      marketing_url: version.call('marketingUrl')
     }.compact
-    fields = params.keys.select { |k| params[k].is_a?(Hash) }
+    fields = fiches.keys.to_h { |l| [l, params.keys.select { |k| params[k].is_a?(Hash) && params[k].key?(l) }.join(', ')] }
     # `verify_only` de deliver ne valide que le binaire : sans apply:true, on s'arrête ici.
     unless truthy(options[:apply])
-      UI.important("Check only, nothing sent: would set #{fields.join(', ')} for #{locale} on #{cfg.fetch('bundle_id')}")
+      fields.each do |locale, names|
+        UI.important("Check only, nothing sent: would set #{names} for #{locale} on #{cfg.fetch('bundle_id')}")
+      end
       next
     end
     asc_api_key!
-    UI.important("Sending #{fields.join(', ')} for #{locale}")
+    fields.each { |locale, names| UI.important("Sending #{names} for #{locale}") }
     deliver(params)
+    # deliver peut ne pas envoyer le nom et le sous-titre d'une langue qu'il vient d'ajouter : relire ce qui est en ligne.
+    sh('python3', differ, options[:app], '--fiche', fiche_path, *only, '--verify') if several
   end
 
-  desc 'Screenshots of the editable version: dir:<folder of size folders> [locale] [apply:true]; replaces the locale set; never submits'
+  desc 'Screenshots of the editable version: dir:<size folders, or one folder per locale> [locale] [apply:true]; replaces the locale set; never submits'
   lane :screenshots do |options|
     cfg = app_config(options[:app])
-    locale = options[:locale] || cfg.fetch('primary_locale')
     dir = File.expand_path(options[:dir] || UI.user_error!('pass dir:<folder with one sub-folder per size>'))
-    # Un sous-dossier par taille (iphone-large/, ipad-13/…), fichiers triés par nom = ordre sur la fiche.
-    sets = Dir.children(dir).sort.map { |d| File.join(dir, d) }.select { |d| File.directory?(d) }
-    UI.user_error!("no size folder in #{dir}") if sets.empty?
-    files = []
-    sets.each do |set|
-      pngs = Dir.glob(File.join(set, '*.{png,jpg,jpeg}')).sort
-      UI.user_error!("#{File.basename(set)}: #{pngs.size} files, Apple takes 1 to 10") unless (1..10).cover?(pngs.size)
-      pngs.each do |f|
-        out = sh('sips', '-g', 'pixelWidth', '-g', 'pixelHeight', '-g', 'hasAlpha', f, log: false)
-        w = out[/pixelWidth: (\d+)/, 1]
-        h = out[/pixelHeight: (\d+)/, 1]
-        UI.user_error!("#{f}: has an alpha channel, Apple refuses it") if out =~ /hasAlpha: yes/
-        UI.message("#{File.basename(set)}/#{File.basename(f)} #{w}x#{h}")
+    # Un sous-dossier par taille (iphone-large/, ipad-13/…), fichiers triés par nom = ordre sur la fiche ; pour
+    # plusieurs langues, un dossier par locale au-dessus (en-US/iphone-large/…).
+    only = options[:locale] ? ['--locale', options[:locale].to_s] : []
+    primary = cfg['primary_locale'] ? ['--primary', cfg['primary_locale']] : []
+    files = asc_tool_json('fiches.py', 'shots', dir, *only, *primary).to_h do |locale, root|
+      sets = Dir.children(root).sort.map { |d| File.join(root, d) }.select { |d| File.directory?(d) }
+      UI.user_error!("no size folder in #{root}") if sets.empty?
+      checked = sets.map do |set|
+        pngs = Dir.glob(File.join(set, '*.{png,jpg,jpeg}')).sort
+        UI.user_error!("#{locale} #{File.basename(set)}: #{pngs.size} files, Apple takes 1 to 10") unless (1..10).cover?(pngs.size)
+        pngs.each do |f|
+          out = sh('sips', '-g', 'pixelWidth', '-g', 'pixelHeight', '-g', 'hasAlpha', f, log: false)
+          w = out[/pixelWidth: (\d+)/, 1]
+          h = out[/pixelHeight: (\d+)/, 1]
+          UI.user_error!("#{f}: has an alpha channel, Apple refuses it") if out =~ /hasAlpha: yes/
+          UI.message("#{locale} #{File.basename(set)}/#{File.basename(f)} #{w}x#{h}")
+        end
+        [File.basename(set), pngs]
       end
-      files << [File.basename(set), pngs]
+      [locale, checked]
     end
     unless truthy(options[:apply])
-      UI.important("Check only, nothing sent: would replace the #{locale} screenshots of #{cfg.fetch('bundle_id')} " \
-                   "with #{files.sum { |_, p| p.size }} files in #{files.size} sizes")
+      files.each do |locale, sets|
+        UI.important("Check only, nothing sent: would replace the #{locale} screenshots of #{cfg.fetch('bundle_id')} " \
+                     "with #{sets.sum { |_, p| p.size }} files in #{sets.size} sizes")
+      end
       next
     end
     require 'tmpdir'
     Dir.mktmpdir('app-publish-shots') do |staging|
       # deliver lit <dossier>/<locale>/ et reconnaît la taille d'écran aux pixels.
-      target = File.join(staging, locale)
-      FileUtils.mkdir_p(target)
-      files.each { |set, pngs| pngs.each { |f| FileUtils.cp(f, File.join(target, "#{set}-#{File.basename(f)}")) } }
+      files.each do |locale, sets|
+        target = File.join(staging, locale)
+        FileUtils.mkdir_p(target)
+        sets.each { |set, pngs| pngs.each { |f| FileUtils.cp(f, File.join(target, "#{set}-#{File.basename(f)}")) } }
+      end
       asc_api_key!
       deliver(
         app_identifier: cfg.fetch('bundle_id'),
