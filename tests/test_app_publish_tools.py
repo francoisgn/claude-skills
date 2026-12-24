@@ -285,6 +285,24 @@ class FakeClient:
 
 
 class TestflightGroupsTests(unittest.TestCase):
+    def test_only_internal_groups_that_lack_the_build_get_it(self):
+        def group(gid, internal):
+            return {"id": gid, "attributes": {"name": gid, "isInternalGroup": internal}}
+
+        client = FakeClient(
+            {
+                "/v1/apps/1/betaGroups": [group("in", True), group("has", True), group("ext", False)],
+                "/v1/betaGroups/in/builds": [],
+                "/v1/betaGroups/has/builds": [{"id": "b"}],
+                "/v1/betaGroups/ext/builds": [],
+            }
+        )
+        client.dry_run, sent = True, []
+        client.request = lambda method, path, body=None: sent.append((method, path, body))
+        testflight.add_to_internal_groups(client, "1", "b")
+        want = ("POST", "/v1/betaGroups/in/relationships/builds", {"data": [{"type": "builds", "id": "b"}]})
+        self.assertEqual(sent, [want])
+
     def test_a_group_without_tester_is_not_a_delivery(self):
         said = []
         answers = {

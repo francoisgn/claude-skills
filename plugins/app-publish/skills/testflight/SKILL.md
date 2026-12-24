@@ -21,7 +21,10 @@ Part of the publication chain (`app-publish`). TestFlight is fed only by Xcode C
    python3 "$P/asc/asc-testflight.py" <app> --commit <merge sha>
    ```
    It waits for the Xcode Cloud run of the config's `testflight_workflow`, then for Apple's processing (`VALID`),
-   and lists the groups the build reached (the workflow's TestFlight post-action distributes to the internal group).
+   and lists the groups the build reached (an Xcode Cloud build is
+   **not** added to a group by itself, even one with automatic distribution: Apple's help, seen on HFR β build 2).
+   Once the operator has asked for this TestFlight build, `--add-to-internal --apply` adds it to the internal groups;
+   external groups stay the operator's (Apple's beta review).
    Run it in the background; it can take an hour.
 4. **« What to Test »**: draft it from the commits and PRs since the previous TestFlight build (user-visible
    changes, what to try, known issues), in the app's language; after the operator's OK:

@@ -46,6 +46,19 @@ def set_what_to_test(client: asc.Asc, build_id: str, locale: str, text: str) -> 
     asc.ok(f"« What to Test » set ({locale})")
 
 
+def add_to_internal_groups(client: asc.Asc, app: str, build_id: str) -> None:
+    """Ajoute le build aux groupes internes seulement : un groupe externe déclenche la revue bêta d'Apple."""
+    for g in client.get_all(f"/v1/apps/{app}/betaGroups"):
+        if not g["attributes"].get("isInternalGroup"):
+            continue
+        if build_id in {b["id"] for b in client.get_all(f"/v1/betaGroups/{g['id']}/builds")}:
+            continue
+        body = {"data": [{"type": "builds", "id": build_id}]}
+        client.request("POST", f"/v1/betaGroups/{g['id']}/relationships/builds", body)
+        if not client.dry_run:
+            asc.ok(f"added to internal group '{g['attributes'].get('name', '?')}'")
+
+
 def report_groups(client: asc.Asc, app: str, build_id: str) -> None:
     """Groupes qui ont le build, et leurs testeurs (l'API refuse GET /v1/builds/{id}/betaGroups : on part du groupe)."""
     reached = False
@@ -60,9 +73,7 @@ def report_groups(client: asc.Asc, app: str, build_id: str) -> None:
         else:
             asc.warn(f"in group '{name}', which has no tester: nobody can install it until the operator adds one")
     if not reached:
-        asc.warn(
-            "not listed in any TestFlight group yet: check again in a few minutes, then the workflow's post-action"
-        )
+        asc.warn("not listed in any TestFlight group yet: Xcode Cloud builds are added with --add-to-internal --apply")
 
 
 def main() -> int:
@@ -71,7 +82,8 @@ def main() -> int:
     p.add_argument("--commit", required=True, help="full SHA of the promotion commit on the TestFlight branch")
     p.add_argument("--what-to-test", type=Path, help="text file for « What to Test »")
     p.add_argument("--locale", help="locale of « What to Test » (default: the app's primary_locale)")
-    p.add_argument("--apply", action="store_true", help="write « What to Test » (default: dry-run)")
+    p.add_argument("--add-to-internal", action="store_true", help="with --apply: add the build to the internal groups")
+    p.add_argument("--apply", action="store_true", help="write (default: dry-run)")
     p.add_argument("--timeout", type=float, default=100 * 60, help="max wait in seconds (default 100 min)")
     p.add_argument("--interval", type=float, default=60, help="polling interval in seconds")
     args = p.parse_args()
@@ -90,6 +102,8 @@ def main() -> int:
         )
         if build is None:
             return 0
+        if args.add_to_internal:
+            add_to_internal_groups(client, app, build["id"])
         report_groups(client, app, build["id"])
         if text:
             set_what_to_test(client, build["id"], args.locale or cfg.get("primary_locale", "fr-FR"), text)

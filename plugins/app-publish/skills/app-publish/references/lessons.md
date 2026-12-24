@@ -16,6 +16,7 @@ catch it, put the check in the tool and say so here.
 | HFR β: a processed build, and a group with nobody in it | a build is delivered when a tester can install it | `asc-testflight.py` |
 | HFR β: a release type left on automatic | set `MANUAL` explicitly | `asc-preflight.py` |
 | Kadbix, 2026-12: the audit ran on a clone 9 commits late and reported a privacy manifest already merged | fetch, then audit the integration branch as it is on the server | `repo-audit.py` |
+| HFR β, 2026-12-24: build 2 was `VALID` but in no group, though the group had automatic distribution | a build is delivered when it is `IN_BETA_TESTING` in a group with testers | `asc-testflight.py --add-to-internal` |
 
 ## Working with the operator
 
