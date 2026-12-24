@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/header.png" width="100%" alt="claude-skills banner: Clawd, the orange pixel mascot, stands in front of a wide wooden library full of books, holding a blue book and a green book, with a small stack of books at its feet; title claude-skills, tagline A library of skills, one plugin per family">
+  <img src="docs/assets/banner.png" width="100%" alt="claude-skills banner: Clawd, the orange pixel mascot, stands in front of a wide wooden library full of books, holding a blue book and a green book, with a small stack of books at its feet; title claude-skills, tagline A library of skills, one plugin per family">
 </p>
 
 <h1 align="center">claude-skills</h1>
@@ -165,7 +165,7 @@ pre-commit install
 pre-commit run --all-files     # JSON/YAML, ShellCheck, ruff, gitleaks, skill lint, tests without network
 claude plugin validate . && claude plugin validate plugins/<plugin>
 claude plugin eval plugins/<plugin> --tag trigger --ablation none --no-publish   # which skill fires (spends tokens)
-node docs/assets/src/render.js "$PWD/docs/assets/src/header.html" docs/assets/header.png 2 1280x360   # banner 2560x720 (Playwright)
+node docs/assets/src/render.js "$PWD/docs/assets/src/banner.html" docs/assets/banner.png 2 1280x360   # banner 2560x720 (Playwright)
 node docs/assets/src/render.js "$PWD/docs/assets/src/social-preview.html" docs/assets/social-preview.png 1   # link preview, uploaded by hand
 node docs/assets/src/render.js "$PWD/docs/assets/src/inventory.html" docs/assets/inventory.png   # inventory: update with the plugins
 plugins/readme/skills/readme-style/assets/diagram-tools.sh ~/.cache/excalidraw-tools   # once: Excalidraw export tools

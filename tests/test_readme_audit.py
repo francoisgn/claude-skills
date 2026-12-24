@@ -16,7 +16,7 @@ readme_audit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(readme_audit)
 
 GOOD = """<p align="center">
-  <img src="docs/assets/header.png" width="100%" alt="Demo banner: a lighthouse over a calm sea">
+  <img src="docs/assets/banner.png" width="100%" alt="Demo banner: a lighthouse over a calm sea">
 </p>
 
 <h1 align="center">Demo</h1>
@@ -80,7 +80,7 @@ def repo(readme: str, entries=("docs", "src")) -> Path:
     for entry in entries:
         (root / entry).mkdir()
     (root / "docs/assets").mkdir(parents=True, exist_ok=True)
-    (root / "docs/assets/header.png").write_bytes(b"")
+    (root / "docs/assets/banner.png").write_bytes(b"")
     (root / "docs/assets/social-preview.png").write_bytes(png(1280, 640))
     (root / "docs/diagrams").mkdir()
     (root / "docs/diagrams/gen.py").write_text("")
@@ -117,6 +117,16 @@ class ReadmeAuditTest(unittest.TestCase):
     def test_house_style_readme_has_no_finding(self):
         _, findings = readme_audit.audit(repo(GOOD), stars=None, forced="tool")
         self.assertEqual(findings, [])
+
+    def test_old_banner_name_is_reported_with_the_new_one(self):
+        root = repo(GOOD.replace("docs/assets/banner.png", "docs/assets/header.png"))
+        _, findings = readme_audit.audit(root, stars=None, forced="tool")
+        self.assertTrue(any(r == "H1" and "expected docs/assets/banner.png" in m for _, r, m in findings))
+
+    def test_jpeg_banner_is_accepted(self):
+        root = repo(GOOD.replace("docs/assets/banner.png", "docs/assets/banner.jpg"))
+        _, findings = readme_audit.audit(root, stars=None, forced="tool")
+        self.assertNotIn("H1", rules(findings))
 
     def test_coffee_badge_top_above_licence_line_and_support_last(self):
         badge = (

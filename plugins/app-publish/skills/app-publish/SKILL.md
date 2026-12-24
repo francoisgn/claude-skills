@@ -29,6 +29,8 @@ Xcode Cloud does not: listing texts, screenshots, creative assets, device builds
 
 Read [`references/lessons.md`](references/lessons.md) before producing or sending anything: each line cost a real
 publication time. Apple's rules and their dates: [`references/apple-docs.md`](references/apple-docs.md).
+Checking the app in a simulator from Claude Code Desktop:
+[`references/claude-simulator.md`](references/claude-simulator.md).
 
 ## A new app, fast and the same every time
 

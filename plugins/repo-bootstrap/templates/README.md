@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/header.png" width="100%" alt="{{NAME}} banner: {{TAGLINE}}">
+  <img src="docs/assets/banner.png" width="100%" alt="{{NAME}} banner: {{TAGLINE}}">
 </p>
 
 <h1 align="center">{{NAME}}</h1>
