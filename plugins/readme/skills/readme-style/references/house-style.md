@@ -25,7 +25,7 @@ Order is fixed; everything centered; nothing above the banner.
 
 ```html
 <p align="center">
-  <img src="docs/assets/header.png" width="100%" alt="NAME banner: WHAT THE IMAGE SHOWS">
+  <img src="docs/assets/banner.png" width="100%" alt="NAME banner: WHAT THE IMAGE SHOWS">
 </p>
 
 <h1 align="center">NAME</h1>
@@ -46,8 +46,9 @@ BADGES (§3)
 > [!IMPORTANT]   ← only while not stable: one or two lines of status, links to TestFlight / issues
 ```
 
-- **H1 banner first.** `docs/assets/header.png`, wide: **2560×720** (a 1280×360 source at 2x; Belayline asks about 3:1); its twin is the social preview, §2b. Dark variant
-  optional: `header-dark.png` through `<picture>`. One path for every repository: not `hero.jpg`, `banner.png`,
+- **H1 banner first.** `docs/assets/banner.png`, wide: **2560×720** (a 1280×360 source at 2x; Belayline asks about 3:1); its twin is the social preview, §2b. Dark variant
+  optional: `banner-dark.png` through `<picture>`. Its source, when there is one, is `banner.svg` or `banner.html`;
+  `banner.jpg` only when the original image is a JPEG. One path for every repository: not `header.png`, `hero.jpg`,
   `docs/design/…`. The banner is preferred to an app icon (operator's choice): the icon lives inside the banner.
 - **H2 centered `<h1>`** with the product name (not the repo slug when they differ; say the slug in the `<sub>`).
 - **H3 tagline** in `<strong>`, one sentence; the `<sub>` line lists 3–6 capabilities separated by ` · `.
@@ -69,7 +70,7 @@ BADGES (§3)
 The image GitHub shows when the repository link is shared. Same motif and same name as the banner, more content,
 because it stands alone (the banner leans on the README under it).
 
-| | Banner (`header.png`) | Social preview (`social-preview.png`) |
+| | Banner (`banner.png`) | Social preview (`social-preview.png`) |
 |---|---|---|
 | Size | 1280×360 source, rendered at 2x (2560×720) | **1280×640** exactly (scale 1), **under 1 MB** |
 | Text | name + a short line | name ≥ 96 px, tagline ≥ 32 px, up to **3 stable chips** ≥ 22 px (traits, not an inventory) |
@@ -85,7 +86,7 @@ because it stands alone (the banner leans on the README under it).
 - **SP5** No inventory: never the list of skills, plugins, features, versions or counts, which change all the time
   and leave a stale image in every link already shared. Show what stays true: what it is, how it is used (steps,
   command), stable traits (spec followed, licence, how it is tested).
-- A new repository gets both sources from `/repo-bootstrap` (`header.svg`, `social-preview.html`,
+- A new repository gets both sources from `/repo-bootstrap` (`banner.svg`, `social-preview.html`,
   `render-visuals.sh`). Otherwise: template `assets/social-preview.html`; renderer: `assets/render.js` (`node render.js "$PWD/<src>.html" <out>.png
   [scale]`).
 

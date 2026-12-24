@@ -51,7 +51,7 @@ class Bootstrap(unittest.TestCase):
             t = pathlib.Path(d)
             for rel in (
                 "README.md",
-                "docs/assets/header.svg",
+                "docs/assets/banner.svg",
                 "docs/assets/social-preview.html",
                 "docs/assets/src/render-visuals.sh",
                 "docs/assets/src/README.md",
@@ -110,7 +110,7 @@ class Bootstrap(unittest.TestCase):
     def test_html_values_escaped_in_svg_and_html(self):
         with tempfile.TemporaryDirectory() as d:
             self.run_tool(d)
-            svg = (pathlib.Path(d) / "docs/assets/header.svg").read_text()
+            svg = (pathlib.Path(d) / "docs/assets/banner.svg").read_text()
             self.assertIn("A tool for &lt;things&gt; &amp; more", svg)
             self.assertNotIn("<things>", svg)
 
@@ -119,7 +119,7 @@ class Bootstrap(unittest.TestCase):
             (pathlib.Path(d) / "README.md").write_text("mine\n")
             self.assertEqual(self.run_tool(d), 0)
             self.assertEqual((pathlib.Path(d) / "README.md").read_text(), "mine\n")
-            self.assertTrue((pathlib.Path(d) / "docs/assets/header.svg").exists())
+            self.assertTrue((pathlib.Path(d) / "docs/assets/banner.svg").exists())
 
     def test_dry_run_writes_nothing(self):
         with tempfile.TemporaryDirectory() as d:
