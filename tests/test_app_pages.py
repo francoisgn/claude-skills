@@ -100,10 +100,10 @@ class FillTests(unittest.TestCase):
         self.assertEqual(fiche["appStoreVersionLocalization"]["supportUrl"], WANT["supportUrl"])
 
     def test_only_french_locales_share_the_pages_language(self):
-        self.assertTrue(apppages.same_language("fr-FR"))
-        self.assertTrue(apppages.same_language("fr-CA"))
-        self.assertFalse(apppages.same_language("en-US"))
-        self.assertFalse(apppages.same_language(None))
+        self.assertTrue(apppages.language_of(HFR, "fr-FR"))
+        self.assertTrue(apppages.language_of(HFR, "fr-CA"))
+        self.assertFalse(apppages.language_of(HFR, "en-US"))
+        self.assertFalse(apppages.language_of(HFR, None))
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):

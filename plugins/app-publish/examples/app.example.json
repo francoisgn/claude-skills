@@ -20,6 +20,24 @@
   "site": {
     "slug": "demo-app"
   },
+  "_several_languages": {
+    "_doc": "Listing and pages in several languages: use these two fields instead of 'fiche' and 'site' above. '<locale>' is written as is; 'languages' maps a language to its folder under /<slug>/, '' being the root.",
+    "fiche": "docs/app-store/fiche.<locale>.json",
+    "site": {
+      "slug": "demo-app",
+      "paths": {
+        "support": "support/",
+        "privacy": "privacy/"
+      },
+      "languages": {
+        "en": "",
+        "fr": "fr/",
+        "es": "es/",
+        "zh-Hans": "zh-hans/",
+        "ar": "ar/"
+      }
+    }
+  },
   "branches": {
     "integration": "develop",
     "testflight": "beta",

@@ -118,6 +118,8 @@ python3 "$P/asc/asc-state.py" <app>               # screenshot sets, placements,
 ```
 
 - The version must be editable (`PREPARE_FOR_SUBMISSION` or rejected).
+- Several languages: `dir:` may hold one folder per locale (`en-US/iphone-large/…`), all sent at once or one with
+  `locale:es-ES`; a folder of sizes alone goes to `locale:`, or to the primary locale. Send the texts of a new language first.
 - `screenshots apply:true` deletes the locale's screenshots before uploading (`overwrite_screenshots`): send every
   size each time, never a partial set.
 - An occupied creative placement is replaced only with `overwrite:true`, after the operator's OK: Apple replaces by

@@ -12,7 +12,7 @@ answer is written, so that no later session asks again.
 | 3 | First version number? | the project's `MARKETING_VERSION`; a new app starts at 1.0.0 | the project, a decision record |
 | 4 | Which icon is the primary one? | the one of the store visuals | the project |
 | 5 | iPhone only, or iPad too? | what is really designed: iPad means iPad screenshots and iPad review | `devices` |
-| 6 | Languages of the listing? | the app's languages, one `fiche.json` each | `primary_locale` |
+| 6 | Languages of the listing? | the app's languages, one `fiche.<locale>.json` each | `primary_locale`, `fiche`, `site.languages` |
 
 « β » or « beta » in the name or texts: guideline 2.2 keeps betas off the App Store. If it is part of the name, no
 sentence of the listing calls the app a beta, and the review notes say so.

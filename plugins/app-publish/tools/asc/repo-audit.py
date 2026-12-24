@@ -239,8 +239,10 @@ def audit(repo: Path) -> dict:
     f.append(("ok" if len(br) > 1 else "warn", "branches", ", ".join(br[:12]) + (" …" if len(br) > 12 else "")))
     rules = [x for x in ("AGENTS.md", "CLAUDE.md", "docs/DELIVERY.md") if x in files]
     f.append(("ok" if rules else "warn", "repository rules", ", ".join(rules) or "no AGENTS.md / CLAUDE.md"))
-    fiches = [x for x in files if x.endswith("fiche.json")]
+    fiches = [x for x in files if re.search(r"(^|/)fiche(\.[A-Za-z-]+)?\.json$", x)]
     f.append(("ok" if fiches else "warn", "listing file", ", ".join(fiches) or "no fiche.json yet"))
+    # Un fichier par locale : la config prend le motif, pas un des fichiers.
+    listing = list(dict.fromkeys(re.sub(r"fiche\.[A-Za-z-]+\.json$", "fiche.<locale>.json", x) for x in fiches))
     return {
         "findings": [{"level": a, "topic": b, "message": c} for a, b, c in f],
         "projects": projects,
@@ -248,7 +250,7 @@ def audit(repo: Path) -> dict:
         "settings": st,
         "branches": br,
         "signals": signals,
-        "fiche": fiches[0] if fiches else None,
+        "fiche": listing[0] if listing else None,
     }
 
 

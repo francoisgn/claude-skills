@@ -17,6 +17,8 @@ Part of the publication chain (`app-publish`). The submission is always the oper
 4. The build to ship has been on TestFlight and the operator has tried it.
 5. Version: `MARKETING_VERSION` bumped as the app repository does it; Nouveautés drafted from the changes since the
    last live version (user-visible, in the app's language, 4000 max), shown to the operator.
+   Several languages: `--whats-new` fills the primary locale only; the others come from their `fiche.<locale>.json`
+   (`fastlane metadata`), sent before the submission, which stops if one is empty.
 
 ## Release
 

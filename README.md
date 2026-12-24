@@ -103,6 +103,8 @@ version in `plugins/<plugin>/.claude-plugin/plugin.json`, then `claude plugin up
 - Nothing the operator typed in App Store Connect is replaced silently: `fiche-diff.py` and `asc-compliance.py` stop on it.
 - Public pages: an app config's `site.slug` gives its three listing URLs on the operator's site; `tools/asc/site-pages.py`
   checks they answer 200 and fills `fiche.json`, `asc-state.py` flags missing pages (skill `app-site-pages`).
+- Several languages: one `fiche.<locale>.json` per App Store locale and `site.languages` for the pages; the tools and lanes
+  work on all of them or on one, compare the locales with each other and guard hand-made edits per locale.
 - Engines: `tools/asc/` (App Store Connect API, Python standard library + `openssl`, dry run by default) and
   `tools/fastlane/Fastfile` (fastlane 2.243.0+: device build, listing texts, screenshots, creative assets). TestFlight and the
   App Store are fed only by Xcode Cloud on branch promotions; nothing uploads a binary from the Mac.

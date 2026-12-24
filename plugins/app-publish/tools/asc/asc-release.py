@@ -69,8 +69,19 @@ def prepare_version(
     return created, first_release
 
 
-def set_whats_new(client: asc.Asc, version_id: str, notes: str) -> None:
-    for loc in client.get_all(f"/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations"):
+def set_whats_new(client: asc.Asc, version_id: str, notes: str, primary: str | None) -> None:
+    """Écrit les notes. Fiche en plusieurs langues : la locale principale seulement, les autres viennent de leur fiche
+    (lane `metadata`) et doivent déjà être remplies ; un texte dans une langue n'en écrase pas une autre."""
+    locs = client.get_all(f"/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations")
+    if len(locs) > 1:
+        others = [x["attributes"] for x in locs if x["attributes"].get("locale") != primary]
+        empty = sorted(a.get("locale") or "?" for a in others if not (a.get("whatsNew") or "").strip())
+        if len(others) == len(locs):
+            raise asc.Fail(f"primary_locale {primary!r} is not a language of this version: « Nouveautés » not written")
+        if empty:
+            raise asc.Fail(f"« Nouveautés » empty for {empty}: send their fiche first (fastlane metadata)")
+        locs = [x for x in locs if x["attributes"].get("locale") == primary]
+    for loc in locs:
         client.request(
             "PATCH",
             f"/v1/appStoreVersionLocalizations/{loc['id']}",
@@ -186,7 +197,7 @@ def main() -> int:
         if first_release:
             asc.info("first release: « Nouveautés » does not apply, skipped")
         elif notes:
-            set_whats_new(client, version_obj["id"], notes)
+            set_whats_new(client, version_obj["id"], notes, cfg.get("primary_locale"))
         submit(client, app, version_obj["id"])
     finally:
         token.close()

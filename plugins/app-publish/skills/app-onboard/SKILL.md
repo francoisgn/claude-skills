@@ -77,7 +77,7 @@ Through the repository's own process (issue, branch, review), usually `docs/app-
 
 | File | Skill |
 |---|---|
-| `fiche.json` | `/app-publish:appstore-listing` |
+| `fiche.json`, or one `fiche.<locale>.json` per language | `/app-publish:appstore-listing` |
 | `compliance.json`, `review-notes.txt` | `/app-publish:appstore-compliance` |
 
 Gaps in the app itself (privacy manifest, policy link, purpose strings, encryption key) become issues there.

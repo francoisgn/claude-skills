@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bilan avant soumission : tout ce qui manque à une app pour partir en revue. Lecture seule.
 
-    asc-preflight.py <app> [--json]        # code 1 s'il reste un blocage vérifiable par l'API
+    asc-preflight.py <app> [--json] [--locale es-ES]        # code 1 s'il reste un blocage vérifiable par l'API
 
 Reprend asc-state.py (textes, pages, emplacements) et ajoute : captures par format et leur traitement, build rattaché
 et sa version, chiffrement, catégorie, droits, copyright, âge, prix, disponibilité, contact et notes de revue,
@@ -14,13 +14,13 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import asc
+import fiches
 
 
 def _tool(name: str):
@@ -37,8 +37,6 @@ REQUIRED_SHOTS = {
     "iphone": ("APP_IPHONE_67", "APP_IPHONE_61"),
     "ipad": ("APP_IPAD_PRO_3GEN_129", "APP_IPAD_PRO_129"),
 }
-# Guideline 2.2 (bêta) et 2.3.10 (autres plateformes) ; un indice à relire, le nom de l'app est ignoré.
-RISKY_WORDS = r"(?i)\b(b[êe]ta|test ?flight|d[ée]mo|version de test|trial|android|google play)\b"
 BY_HAND = (
     "App Privacy: answered, consistent with the privacy manifest and the policy page, and PUBLISHED",
     "Business: agreements active; EU Digital Services Act trader status declared",
@@ -104,7 +102,13 @@ def findings(s: dict, cfg: dict) -> list[tuple[str, str]]:
     for locale, fields in s["app_info"].items():
         empty = [k for k, req in state_tool.APP_INFO_FIELDS if req and not fields.get(k)]
         add(not empty, f"{locale}: app information filled", f"{locale}: empty, required: {empty}")
+    for locale in state_tool.absent(s):
+        f.append(("ko", f"{locale}: not in App Store Connect yet, created only by a send (metadata apply:true)"))
+    if s.get("fiche_locales") == []:
+        f.append(("warn", "no fiche file found where the app config's 'fiche' and 'local_path' point"))
     for locale, fields in ev["localizations"].items():
+        if locale not in s["app_info"]:
+            f.append(("ko", f"{locale}: no app information in that language (name, privacy policy URL)"))
         empty = [k for k, req in state_tool.VERSION_FIELDS if req and not fields.get(k)]
         add(not empty, f"{locale}: listing texts filled", f"{locale}: empty, required: {empty}")
         sets = s["screenshots"].get(locale, {})
@@ -113,8 +117,7 @@ def findings(s: dict, cfg: dict) -> list[tuple[str, str]]:
             add(good, f"{locale}: {device} screenshots", f"{locale}: no {device} screenshot in a required size")
         stuck = [k for k, states in sets.items() if any(x != "COMPLETE" for x in states)]
         add(not stuck, f"{locale}: screenshots processed", f"{locale}: screenshots not processed or refused: {stuck}")
-        text = s["texts"].get(locale, "").replace(cfg["name"], "")
-        words = sorted({m.lower() for m in re.findall(RISKY_WORDS, text)})
+        words = fiches.risky(s["texts"].get(locale, ""), cfg["name"])
         add(
             not words,
             f"{locale}: no risky word",
@@ -170,10 +173,14 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Read-only go / no-go report before an App Store submission.")
     p.add_argument("app", help="app config key (~/.config/app-publish/apps/<key>.json)")
     p.add_argument("--json", action="store_true", help="print the findings as JSON")
+    fiches.add_locale_option(p)
     args = p.parse_args()
+    if args.locale:
+        fiches.known(args.locale)
     cfg, token = asc.load_app(args.app), asc.token_from_env()
     try:
-        found = findings(collect(asc.Asc(token, dry_run=True), cfg), cfg)
+        state = collect(asc.Asc(token, dry_run=True), cfg)
+        found = findings(state_tool.select(state, args.locale) if args.locale else state, cfg)
     finally:
         token.close()
     blockers = [m for level, m in found if level == "ko"]

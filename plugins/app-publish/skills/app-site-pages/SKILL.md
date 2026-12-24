@@ -13,7 +13,7 @@ merge). All paths below are relative to the site's root, except the scripts.
 App: $ARGUMENTS. The HFR β files named below land with PR #42 (until it is merged, read them with
 `git show feat/hfr-pages:<path>`). Models to read first, in this order: `src/data/hfr.ts`, `src/pages/hfr/*.astro`,
 `src/data/creditImmo.ts`, `src/pages/credit-immo/*.astro`, `src/layouts/AppPage.astro`, the HFR β and Crédit Immo
-entries of `src/data/apps.ts`; PRs #12 and #42 for the PR shape. The pages are **in French** (the apps are); code,
+entries of `src/data/apps.ts`; PRs #12 and #42 for the PR shape. The pages are **in French** (the apps are) unless the app config declares `site.languages`; code,
 comments, commits, issues and PRs in English. App Store Connect is never touched from here: the app's own repository
 (its listing issue) enters the URLs.
 
@@ -28,7 +28,8 @@ Scripts of this skill, run from the site's root: `S="${CLAUDE_PLUGIN_ROOT}/skill
 ## 0. Start
 
 0. The app config (`~/.config/app-publish/apps/<app>.json`, `/app-publish`) gets `"site": {"slug": "<slug>"}`:
-   the slug is the pages' path, and every tool derives the three URLs from it.
+   the slug is the pages' path, and every tool derives the three URLs from it. Pages in several languages: add
+   `site.languages` and `site.paths` (`/app-publish` § Several languages); each language has its three pages under its folder.
 1. An issue with the intent and acceptance (as #40); if the support channel is undecided, a second issue
    `status: needs-decision` (as #41). `/claim <agent id>` comment with the plan; branch `feat/<slug>-pages` from an
    up-to-date `main`.
@@ -153,7 +154,7 @@ Record each decision on the issue it settles (comment, and the status label).
 
 ## 7. After the merge
 
-- The deploy runs from `main`. Check: `python3 "${CLAUDE_PLUGIN_ROOT}/tools/asc/site-pages.py" <app>` → three `ok`
+- The deploy runs from `main`. Check: `python3 "${CLAUDE_PLUGIN_ROOT}/tools/asc/site-pages.py" <app>` → three `ok` per language
   (each page answers 200, no redirect followed). The apex `francois-g.com` answers 301 to `www`, and a path without its final
   slash 301 too: give the operator the `https://www.francois-g.com/<slug>/…/` URLs.
 - Comment on the issue (PR, URLs, what is left), hand the URLs to the app's listing issue (through the operator:
