@@ -321,7 +321,8 @@ Leçons [CI] :
   vérification complète est obligatoire avant chaque soumission.
 - Les captures `simctl` portent un canal alpha : les PNG finaux doivent être réécrits sans.
 - Pas d'interpolation d'images dans les aperçus : elle fabrique des images que l'app n'a jamais affichées.
-- Le dépliage du Duo ne se scripte pas : étape manuelle, taille contrôlée par le script.
+- Le dépliage du Duo ne se scripte pas : à la main, ou par Claude dans le volet Simulateur de Claude Code Desktop
+  (`../app-publish/references/claude-simulator.md`) ; taille contrôlée par le script.
 - Les visuels ne sont pas versionnés dans git (binaires lourds).
 
 ## 9. Avant de soumettre

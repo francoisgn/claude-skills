@@ -28,7 +28,9 @@ label seen in a variable name: quote the interface's strings.
 - What leaves the device: hosts, what is sent, when, signed out too. Same audit as `/app-publish:app-site-pages` § 1;
   do it once and reuse it.
 - What a signed-out user can and cannot do. Members' content: how to report, how to block, who moderates.
-- The gaps App Review looks for: [`references/review-gaps.md`](references/review-gaps.md), line by line.
+- The gaps App Review looks for: [`references/review-gaps.md`](references/review-gaps.md), line by line. A line
+  that needs trying (report and block signed out, account deletion, iPad) can be walked in the simulator pane:
+  [`claude-simulator.md`](../app-publish/references/claude-simulator.md).
 
 A gap in the app is an issue in its repository, with the guideline and the evidence, before the submission.
 
