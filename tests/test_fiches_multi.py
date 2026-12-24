@@ -273,6 +273,13 @@ class CheckTests(Folder):
             self.consistency_error("same text", "--app", self.config, "--locale", one)
         self.assertEqual(self.check(self.pattern, "--app", self.config, "--locale", "ar-SA")[0], 0)
 
+    def test_a_translation_pasted_in_the_primary_fiche_is_seen_with_that_locale_alone(self):
+        french = fiche("fr-FR")["appStoreVersionLocalization"]["description"]
+        self.edit("en-US", "appStoreVersionLocalization", description=french)
+        code, out = self.check(self.pattern, "--app", self.config, "--locale", "en-US")
+        self.assertEqual(code, 0, out)
+        self.assertIn("en-US: appStoreVersionLocalization.description: same text as fr-FR", out)
+
     def test_a_short_text_shared_by_both_chinese_scripts_is_a_warning(self):
         hant = {**fiche("zh-Hans"), "locale": "zh-Hant"}
         hant["appStoreVersionLocalization"]["description"] = "您的密碼只保存在您的裝置上。"
@@ -287,7 +294,9 @@ class CheckTests(Folder):
         self.consistency_error("fr-FR: appStoreVersionLocalization.keywords", "--app", self.config)
         data = json.loads(self.path("fr-FR").read_text(encoding="utf-8"))
         self.write("fr-FR", {**data, "same_text_ok": ["keywords"]})
-        self.assertEqual(self.check(self.pattern, "--app", self.config)[0], 0)
+        code, out = self.check(self.pattern, "--app", self.config)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("same text", out)
 
     def test_two_locales_of_one_language_may_share_their_texts(self):
         self.write("en-GB", {**fiche("en-US"), "locale": "en-GB"})
@@ -573,6 +582,8 @@ class StateTests(unittest.TestCase):
         }
         red = [m for level, m in preflight.findings(s, KADBIX) if level == "ko"]
         self.assertTrue(any(m.startswith("fr-FR: not in App Store Connect") for m in red), red)
+        unread = [m for level, m in preflight.findings({**s, "fiche_problem": "x"}, KADBIX) if level == "ko"]
+        self.assertTrue(any("not compared" in m for m in unread), unread)
         gone = copy.deepcopy(s)
         del gone["editable_version"]["localizations"]["es-ES"]
         for state in (gone, asc_state.select(gone, "es-ES")):

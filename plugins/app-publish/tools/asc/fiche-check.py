@@ -162,12 +162,19 @@ def consistency(
     for section, key in TRANSLATED:
         for loc in order:
             text = value(found[loc], section, key)
-            same = [o for o in order if language(o) != language(loc) and value(found[o], section, key) == text]
-            if not text or not same or loc == primary or declared_same(found[loc], key):
-                continue  # la locale principale est la référence : l'erreur est dite sur l'autre
+            same = [
+                o
+                for o in order
+                if language(o) != language(loc)
+                and value(found[o], section, key) == text
+                and not declared_same(found[o], key)
+            ]
+            if not text or not same or declared_same(found[loc], key):
+                continue
             # Un texte court s'écrit parfois pareil dans les deux écritures du chinois.
             chinese = key in ("subtitle", "keywords") and all(x.startswith("zh-") for x in (loc, *same))
-            level = "warn" if chinese else "ko"
+            # La locale principale est la référence : l'erreur bloque l'autre, elle n'est que signalée ici.
+            level = "warn" if chinese or loc == primary else "ko"
             out.append((level, loc, f"{section}.{key}: same text as {same[0]}, one of them is not translated"))
     return out
 

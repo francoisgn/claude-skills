@@ -107,7 +107,7 @@ def findings(s: dict, cfg: dict) -> list[tuple[str, str]]:
     for locale in state_tool.without_version(s):
         f.append(("ko", f"{locale}: no texts in version {ev['version']} in that language"))
     if s.get("fiche_problem"):
-        f.append(("warn", f"locales not compared with the repository: {s['fiche_problem']}"))
+        f.append(("ko", f"locales not compared with the repository: {s['fiche_problem']}"))
     for locale, fields in ev["localizations"].items():
         if locale in (s.get("fiche_locales") or []) and locale not in s["app_info"]:
             f.append(("ko", f"{locale}: no app information in that language (name, privacy policy URL)"))

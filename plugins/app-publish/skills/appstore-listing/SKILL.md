@@ -42,7 +42,7 @@ Its path is `fiche` in the app config. If the repository has none yet, the draft
    say how it applies to Chinese, where most words have two: the tool does not warn on them, App Store Connect decides.
    **Several languages**: `fiche-check.py '<…>/fiche.<locale>.json' --app <app>` also refuses versions that differ, a field
    filled in one language and empty in another, a text identical in two languages, and a site URL of another language.
-   A text identical on purpose (keywords made of brand names) is declared in the fiche: `"same_text_ok": ["keywords"]`.
+   A text identical on purpose (keywords made of brand names) is declared in each translation concerned: `"same_text_ok": ["keywords"]`.
    Each text is written for its language, not translated word for word; keywords above all.
 4. **Operator review** of the full text, shown in the conversation in one block ready to copy. Points of fact the agent cannot verify (an
    affiliation, a legal mention) are asked, not written.
