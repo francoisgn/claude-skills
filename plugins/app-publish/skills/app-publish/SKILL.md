@@ -81,7 +81,8 @@ versioned in dotfiles), no secret: `name`, `bundle_id`, `team_id`, `asc_app_id`,
 `compliance` (paths of `fiche.json` and `compliance.json` in the repo), `site` (`slug` of the app's
 pages on francois-g.com, `base` optional: the three listing URLs derive from it; both take several languages, below), `branches`
 (`integration`, `testflight`, `app_store`), `xcode_cloud` (`testflight_workflow`, `app_store_workflow`: workflow
-names in App Store Connect), `allow_provisioning_updates`. Start from `${CLAUDE_PLUGIN_ROOT}/examples/app.example.json`. Add an app only with
+names in App Store Connect), `build_check` (optional, what a built app must contain, below), `allow_provisioning_updates`.
+Start from `${CLAUDE_PLUGIN_ROOT}/examples/app.example.json`. Add an app only with
 values read from its repository or App Store Connect, never guessed.
 
 ### Several languages
@@ -106,6 +107,17 @@ An app whose listing and pages exist in one language needs nothing here. For sev
 - Every tool works on all locales, or one with `--locale es-ES` (fastlane: `locale:es-ES`). Quote a pattern in the
   shell: `'…/fiche.<locale>.json'`.
 
+### What a build must contain
+
+`build_check`, read by `build-check.py`. The bundle id, version, privacy manifest and signature are checked without it:
+
+- `min_sdk`: oldest iOS SDK accepted, when an older one compiles but leaves features out.
+- `info_plist_not_empty`: Info.plist keys filled from secrets. Their length is printed, never their value.
+- `info_plist`: values expected per channel (`testflight`, `app_store`), for instance a channel name when both ship one
+  bundle id. They are printed: nothing secret here, and no key of `info_plist_not_empty`.
+
+A field left out is a yellow line, « no … in the app config »: that check did not run. Fill it, or know why it is empty.
+
 ## Credentials
 
 App Store Connect API key, from the environment: `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_PATH` or
@@ -128,6 +140,7 @@ python3 "$P/asc/site-pages.py" <app> [--fiche <f> [--fill [--force]]] [--locale 
 (cd "$P" && fastlane lanes)                              # device_build, metadata, screenshots, creative_assets
 python3 "$P/asc/asc-testflight.py" <app> --commit <sha> [--what-to-test f.txt --apply]
 python3 "$P/asc/asc-release.py" <app> --commit <sha> --version X.Y.Z [--whats-new f.txt] [--submit]
+python3 "$P/asc/build-check.py" <app> <.app|.xcarchive|.ipa> [--channel testflight|app_store] [--version X.Y.Z] [--build N]
 ```
 
 - `asc/` is standard-library Python plus `openssl` (ported from Crédit Immo's `scripts/release/`); dry run by

@@ -47,6 +47,20 @@
     "testflight_workflow": "TestFlight (beta)",
     "app_store_workflow": null
   },
+  "build_check": {
+    "min_sdk": "26.0",
+    "info_plist_not_empty": [
+      "ExampleAPIKey"
+    ],
+    "info_plist": {
+      "testflight": {
+        "AppChannel": "beta"
+      },
+      "app_store": {
+        "AppChannel": "appstore"
+      }
+    }
+  },
   "allow_provisioning_updates": true,
   "notes": "Repo rules win: AGENTS.md §0, §8, §12 of the app repository (TestFlight and App Store are operator-only)."
 }

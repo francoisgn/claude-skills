@@ -26,7 +26,11 @@ Part of the publication chain (`app-publish`). TestFlight is fed only by Xcode C
 4. **« What to Test »**: draft it from the commits and PRs since the previous TestFlight build (user-visible
    changes, what to try, known issues), in the app's language; after the operator's OK:
    `asc-testflight.py <app> --commit <sha> --what-to-test notes.txt --apply`.
-5. **Report**: build number, state, groups, link
+5. **Look inside the build** for the first one of a workflow, and after a change of its secrets, scheme, Xcode version or
+   build settings: the operator downloads the archive (App Store Connect › Xcode Cloud › the build › Artifacts), then
+   `python3 "$P/asc/build-check.py" <app> <App.xcarchive> --channel testflight --version X.Y.Z --build N`. A red line: no
+   tester gets that build; fix on the integration branch. A yellow line about the app config: that check did not run.
+6. **Report**: build number, state, groups, link
    `https://appstoreconnect.apple.com/apps/<asc_app_id>/testflight/ios`.
 
 A build is delivered when someone can install it: a group with no tester is a red line, and only the operator adds

@@ -36,4 +36,7 @@ a figure**, starting with the first two lines, and update the date and the facts
   app supports iPad. iPhone Duo: required from April 2027 for apps built with the iOS 27.1 SDK or later.
 - At most two open submissions per platform: one with a version, one without.
 - Up to 24 hours between the release and the store page.
+- Once a version is approved, a new build with the same version number is refused, TestFlight included (« train version … is
+  closed for new build submissions », reported on [Apple's forums](https://developer.apple.com/forums/thread/39028), not
+  in the help pages): bump the version before the next promotion.
 - Bundle ID locked after the first build, SKU at creation.

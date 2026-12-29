@@ -110,6 +110,8 @@ version in `plugins/<plugin>/.claude-plugin/plugin.json`, then `claude plugin up
   App Store are fed only by Xcode Cloud on branch promotions; nothing uploads a binary from the Mac.
 - App configs live outside the plugin, one JSON per app in `~/.config/app-publish/apps/` (or `$APP_PUBLISH_APPS`);
   model: [`examples/app.example.json`](plugins/app-publish/examples/app.example.json).
+- Built apps: `tools/asc/build-check.py` reads an `.app`, `.xcarchive` or `.ipa` (identity, version, SDK, privacy manifest,
+  keys left empty, values per channel) before it is installed or submitted.
 - Credentials from the environment only: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH` (or the `.p8` in
   `~/.appstoreconnect/private_keys/`), `ASC_KEY_P8` in CI.
 
