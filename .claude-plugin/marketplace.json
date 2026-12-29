@@ -65,6 +65,18 @@
         "anonymisation",
         "secrets"
       ]
+    },
+    {
+      "name": "dev-workflow",
+      "source": "./plugins/dev-workflow",
+      "description": "Day-to-day work on a repository with coding agents: a request turned into an issue an agent can work from, a batch of test feedback turned into labelled issues, one local command that runs what CI runs.",
+      "category": "development",
+      "tags": [
+        "issues",
+        "triage",
+        "ci",
+        "belayline"
+      ]
     }
   ]
 }

@@ -1,0 +1,7 @@
+{
+  "name": "dev-workflow",
+  "version": "0.1.0",
+  "description": "Day-to-day work on a repository with coding agents: turn a request into an issue an agent can work from, turn a batch of test feedback into labelled issues, and write the one local command that runs what CI runs. Works with or without the Belayline harness.",
+  "author": { "name": "francoisgn" },
+  "keywords": ["issues", "intent", "triage", "feedback", "ci", "local-check"]
+}
