@@ -32,7 +32,8 @@ Part of the publication chain (`app-publish`). The submission is always the oper
    ```
    Then look inside **that** build, which is another binary than the TestFlight one: the operator downloads its archive
    (App Store Connect › Xcode Cloud › the build › Artifacts) and
-   `python3 "$P/asc/build-check.py" <app> <App.xcarchive> --channel app_store --version X.Y.Z --build N` has no red line.
+   `python3 "$P/asc/build-check.py" <app> <App.xcarchive> --channel app_store --version X.Y.Z --build N` has no red line,
+   and no yellow one about a check missing from the app config.
 3. **Submit** after the operator's explicit OK: same command with `--submit`. It asks the operator to type
    `submit <bundle id> <version>` on the terminal; an agent cannot answer it, so the operator runs that command
    (or a CI workflow triggered by the promotion passes `--yes`, the merge being the decision). Default release type

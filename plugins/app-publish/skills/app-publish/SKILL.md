@@ -114,7 +114,9 @@ An app whose listing and pages exist in one language needs nothing here. For sev
 - `min_sdk`: oldest iOS SDK accepted, when an older one compiles but leaves features out.
 - `info_plist_not_empty`: Info.plist keys filled from secrets. Their length is printed, never their value.
 - `info_plist`: values expected per channel (`testflight`, `app_store`), for instance a channel name when both ship one
-  bundle id. They are printed: nothing secret here.
+  bundle id. They are printed: nothing secret here, and no key of `info_plist_not_empty`.
+
+A field left out is a yellow line, « no … in the app config »: that check did not run. Fill it, or know why it is empty.
 
 ## Credentials
 
