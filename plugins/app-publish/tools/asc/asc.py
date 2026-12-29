@@ -130,6 +130,23 @@ class Token:
         return self._value
 
 
+def key_file_risks(key: Path) -> list[str]:
+    """Clé .p8 mal rangée : dans un dépôt git (n'importe lequel), ou lisible par d'autres comptes du poste."""
+    risks = []
+    if key.stat().st_mode & 0o077:
+        risks.append("readable by other accounts of this machine: chmod 600")
+    # Sans les variables GIT_* d'un hook, qui désigneraient un autre dépôt. Git règle seul casse et liens.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    cmd = ["git", "-C", str(key.resolve().parent), "rev-parse", "--is-inside-work-tree"]
+    try:
+        done = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=30, env=env)
+    except (OSError, subprocess.TimeoutExpired):
+        return risks
+    if done.stdout.strip() == "true":
+        risks.append("inside a git repository: move it out, one `git add` publishes it")
+    return risks
+
+
 def token_from_env() -> Token:
     """Jeton depuis ASC_KEY_ID, ASC_ISSUER_ID et la clé (contenu ASC_KEY_P8, ASC_KEY_PATH ou chemin par défaut)."""
     key_id = os.environ.get("ASC_KEY_ID", "")
@@ -145,6 +162,8 @@ def token_from_env() -> Token:
             if key.is_file():
                 if i and os.environ.get("ASC_KEY_PATH"):
                     warn("ASC_KEY_PATH does not point to a file: using ~/.appstoreconnect/private_keys instead")
+                for risk in key_file_risks(key):
+                    warn(f"the .p8 key file is {risk}")
                 pem = key.read_text(encoding="utf-8")
                 break
     missing = [k for k in ("ASC_KEY_ID", "ASC_ISSUER_ID") if not os.environ.get(k)]

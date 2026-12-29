@@ -30,6 +30,9 @@ Part of the publication chain (`app-publish`). The submission is always the oper
    P="${CLAUDE_PLUGIN_ROOT}/tools"
    python3 "$P/asc/asc-release.py" <app> --commit <merge sha> --version X.Y.Z --whats-new notes.txt
    ```
+   Then look inside **that** build, which is another binary than the TestFlight one: the operator downloads its archive
+   (App Store Connect › Xcode Cloud › the build › Artifacts) and
+   `python3 "$P/asc/build-check.py" <app> <App.xcarchive> --channel app_store --version X.Y.Z --build N` has no red line.
 3. **Submit** after the operator's explicit OK: same command with `--submit`. It asks the operator to type
    `submit <bundle id> <version>` on the terminal; an agent cannot answer it, so the operator runs that command
    (or a CI workflow triggered by the promotion passes `--yes`, the merge being the decision). Default release type

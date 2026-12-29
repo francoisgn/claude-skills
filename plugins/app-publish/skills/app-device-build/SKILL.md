@@ -24,9 +24,10 @@ device is faster in the simulator pane: [`claude-simulator.md`](../app-publish/r
    device and creates a development profile). `overrides` forces build settings for a local check of a change not
    merged yet; say so when reporting, the installed app then matches no commit exactly.
    After three failed builds, stop and report to the operator before a 4th (`/app-publish` § Retry bound).
-4. **Check the built app** before installing: unzip the `.ipa`, read `Info.plist` (`CFBundleIdentifier`,
-   `CFBundleDisplayName`, `CFBundleShortVersionString`, `CFBundleVersion`,
-   `CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName`).
+4. **Check the built app** before installing: unzip the `.ipa`, then
+   `python3 "$P/asc/build-check.py" <app> <folder>/<App>.app` (identity, version, SDK, empty keys, privacy manifest,
+   signature). No `--channel`: this build is for neither. Read the icon in `Info.plist`
+   (`CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName`).
 5. **Device**: `xcrun devicectl list devices` (physical, `available (paired)`); name the device and its model to
    the operator.
 6. **Install after the operator's OK**: `xcrun devicectl device install app --device <udid> <folder>/<App>.app`.

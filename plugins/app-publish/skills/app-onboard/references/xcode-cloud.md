@@ -30,6 +30,13 @@ runs: first TestFlight build on 2026-12-23.
 - A Release build that needs keys: secret environment variables of the workflow, written to the git-ignored file by
   `ci_scripts/ci_post_clone.sh`, next to the `.xcodeproj`, executable, with a shebang, printing names and never values.
   It fails when a required key is missing: a build without its keys looks fine and loses features.
+- Two channels under one bundle id: the only difference is a build setting copied into Info.plist. Set it in a tracked
+  `.xcconfig` **after** the `#include?` of the secrets file, or that file can override it. Write both expected values in
+  `build_check.info_plist` of the app config, and the keys that must not be empty in `info_plist_not_empty`.
+- To have Xcode Cloud itself refuse a bad archive: `ci_scripts/ci_post_xcodebuild.sh` reads the Info.plist under
+  `CI_ARCHIVE_PATH` (set for archive actions only; the script also runs when `xcodebuild` failed) and exits non-zero, which
+  fails the build ([Apple](https://developer.apple.com/documentation/xcode/writing-custom-build-scripts), read 2026-12-29;
+  not tried here). It sees only the files of `ci_scripts/`. Without it, `build-check.py` on the downloaded archive.
 - Build numbers come from Xcode Cloud and start at 1. For iOS, a new version may restart lower.
 - Artifacts are kept 30 days: download the archive of a published version.
 
