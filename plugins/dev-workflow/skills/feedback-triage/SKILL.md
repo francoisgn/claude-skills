@@ -6,9 +6,11 @@ argument-hint: "[reference prefix, e.g. Sim]"
 
 # Triage test feedback
 
-**Belayline harness.** When `.harness/docs/METHODOLOGY.md` exists, read its §3–§4 first: they complete the steps below,
-and win if they differ; the labels are those of `.harness/labels.json` + `.github/labels.local.json`. Without
-`.harness/`, this page is enough and the labels are those the repository has (`gh label list`).
+**Belayline harness.** When `.harness/docs/METHODOLOGY.md` exists, read its §3–§4 first: they complete the steps
+below, and win if they differ; the labels are those of `.harness/labels.json` + `.github/labels.local.json`. Without
+`.harness/`, this page is enough and the labels are those the repository has, all of them read, not the first page
+(`gh api "repos/{owner}/{repo}/labels?per_page=100"`, or the GitHub tools; `gh label list` stops at 30 and is refused
+in Claude cloud sessions).
 
 1. **Split** the feedback into atomic points (one behaviour, one screen, one expectation). Give each a short
    reference `[Prefix + n]` (prefix: $ARGUMENTS, or the initial of the tab / area).
@@ -26,7 +28,8 @@ and win if they differ; the labels are those of `.harness/labels.json` + `.githu
      the issue, whether the label exists or not.
 
    Without the harness, use the repository's own names for these (`bug` for a type, `P1` for a priority…).
-   A label is missing: with the harness, add it to the label file first; without it, propose it in the plan of step 4
+   A label is missing: with the harness, add it first to `.github/labels.local.json` (never to
+   `.harness/labels.json`, which the harness sync owns); without it, propose it in the plan of step 4
    and create it only if the operator agrees, otherwise go without.
 4. **Show the plan to the operator before creating anything** (table: ref, point, labels, possible duplicate):
    creating issues is visible to everyone.

@@ -155,8 +155,9 @@ finish() {
 #   step "iOS build" "os:Darwin xcodebuild" "App/*" <<'CMD'
 #   xcodebuild -scheme App -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO
 #   CMD
+# Builds never sign: CODE_SIGNING_ALLOWED=NO, never -allowProvisioningUpdates.
 # A filter that matches nothing leaves most test runners green with no test run: when the project has a zero-tests
-# guard (.harness/scripts/tests-ran.py), test steps go through it, here and in CI.
+# guard (.harness/scripts/tests-ran.py), test steps go through it, here and in CI, with python3 in <tools>.
 # <<< steps
 
 finish

@@ -38,6 +38,7 @@ class SelfContained(unittest.TestCase):
                 text = path.read_text(encoding="utf-8")
                 self.assertNotIn("CLAUDE_PLUGIN_ROOT", text, path)
                 self.assertNotIn("CLAUDE_SKILL_DIR", text, path)
+                self.assertNotIn("../", text, path)
 
     def test_relative_links_stay_in_the_folder(self):
         for skill in SKILLS.glob("*/SKILL.md"):
@@ -109,13 +110,54 @@ class LocalCheckResults(unittest.TestCase):
     def test_untouched_skeleton_is_incomplete(self):
         self.assert_result(self.check(SKELETON.read_text(encoding="utf-8")), INCOMPLETE, "INCOMPLETE")
 
+    def quick(self, *steps, base="HEAD"):
+        env = {"LOCAL_CHECK_BASE": base} if base else {}
+        return self.check(with_steps(*steps), "--quick", **env).stdout
+
+    def commit(self, *paths):
+        self.git("add", "-A", *paths)
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "c", "--no-verify")
+
     def test_quick_runs_only_steps_whose_paths_changed(self):
-        (self.repo / "scripts/a.sh").write_text("echo\n")
-        text = with_steps(step("scripts", "true", paths="scripts/*"), step("docs", "false", paths="docs/*"))
-        proc = self.check(text, "--quick", LOCAL_CHECK_BASE="HEAD")
-        self.assert_result(proc, OK, "OK")
-        self.assertRegex(proc.stdout, r"(?m)^ +skipped +docs \(quick: .*\)$")
-        self.assert_result(self.check(text, "--full"), FAILED, "FAILED")
+        (self.repo / "src").mkdir()
+        (self.repo / "src/new.txt").write_text("untracked\n")
+        steps = (step("src", "true", paths="src/*"), step("docs", "false", paths="docs/*"), step("always", "true"))
+        out = self.quick(*steps)
+        self.assertRegex(out, r"(?m)^ +ok +src$")
+        self.assertRegex(out, r"(?m)^ +skipped +docs \(quick: .*\)$")
+        self.assertRegex(out, r"(?m)^ +ok +always$")
+        self.assertRegex(out, r"(?m)^Result: OK$")
+        self.assert_result(self.check(with_steps(*steps), "--full"), FAILED, "FAILED")
+
+    def test_quick_sees_committed_changes_and_the_old_path_of_a_rename(self):
+        self.git("tag", "base")
+        self.git("mv", "README.md", "README.txt")
+        self.commit()
+        out = self.quick(step("old", "true", paths="README.md"), step("new", "true", paths="README.txt"), base="base")
+        self.assertRegex(out, r"(?m)^ +ok +old$")
+        self.assertRegex(out, r"(?m)^ +ok +new$")
+
+    def test_quick_without_a_base_runs_every_step(self):
+        self.git("branch", "-m", "work")
+        out = self.quick(step("docs", "true", paths="docs/*"), base=None)
+        self.assertRegex(out, r"(?m)^ +ok +docs$")
+        self.assertIn("no base branch found", out)
+
+    def test_a_step_stops_at_its_first_failing_command(self):
+        self.assert_result(self.check(with_steps(step("two", "false\ntrue"))), FAILED, "FAILED")
+
+    def test_recent_enough_tool_is_accepted(self):
+        self.assert_result(self.check(with_steps(step("lint", "true", tools="bash>=1.0"))), OK, "OK")
+
+    def test_docker_without_its_daemon_is_incomplete(self):
+        fake = self.repo / "bin/docker"
+        fake.parent.mkdir()
+        fake.write_text("#!/bin/sh\nexit 1\n")
+        fake.chmod(0o755)
+        path = f"{fake.parent}{os.pathsep}{os.environ['PATH']}"
+        proc = self.check(with_steps(step("image", "true", tools="docker")), PATH=path)
+        self.assert_result(proc, INCOMPLETE, "INCOMPLETE")
+        self.assertIn("docker daemon", proc.stdout)
 
     def test_unknown_option_is_a_usage_error(self):
         self.assertEqual(self.check(with_steps(step("a", "true")), "--bogus").returncode, USAGE)
