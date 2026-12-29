@@ -9,7 +9,7 @@ argument-hint: "[reference prefix, e.g. Sim]"
 **Belayline harness.** When `.harness/docs/METHODOLOGY.md` exists, read its §3–§4 first: they complete the steps
 below, and win if they differ; the labels are those of `.harness/labels.json` + `.github/labels.local.json`. Without
 `.harness/`, this page is enough and the labels are those the repository has, all of them read, not the first page
-(`gh api "repos/{owner}/{repo}/labels?per_page=100"`, or the GitHub tools; `gh label list` stops at 30 and is refused
+(`gh api --paginate "repos/{owner}/{repo}/labels?per_page=100"`, or the GitHub tools; `gh label list` stops at 30 and is refused
 in Claude cloud sessions).
 
 1. **Split** the feedback into atomic points (one behaviour, one screen, one expectation). Give each a short

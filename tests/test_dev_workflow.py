@@ -137,6 +137,15 @@ class LocalCheckResults(unittest.TestCase):
         self.assertRegex(out, r"(?m)^ +ok +old$")
         self.assertRegex(out, r"(?m)^ +ok +new$")
 
+    def test_quick_finds_the_base_on_origin(self):
+        for ref in ("origin/main", "origin/master"):
+            with self.subTest(ref):
+                self.git("update-ref", f"refs/remotes/{ref}", "HEAD")
+                out = self.quick(step("docs", "true", paths="docs/*"), base=None)
+                self.assertIn(f"changes since {ref}", out)
+                self.assertRegex(out, r"(?m)^ +skipped +docs ")
+                self.git("update-ref", "-d", f"refs/remotes/{ref}")
+
     def test_quick_without_a_base_runs_every_step(self):
         self.git("branch", "-m", "work")
         out = self.quick(step("docs", "true", paths="docs/*"), base=None)
