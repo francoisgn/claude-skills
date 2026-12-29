@@ -37,9 +37,9 @@ complete the steps below, and win if they differ. Without `.harness/`, this page
 3. **Labels**: type, priority, status, and difficulty if the project has that axis.
    - With the harness: names from `.harness/labels.json` and `.github/labels.local.json`, prefixes from
      `.harness/config.json` → `labels`.
-   - Without it: only labels the repository already has, all of them read, not the first page (`gh api
-     "repos/{owner}/{repo}/labels?per_page=100"`, or the GitHub tools; `gh label list` stops at 30 and is refused in
-     Claude cloud sessions); an axis it does not have is left out.
+   - Without it: only labels the repository already has, all of them read, not the first page
+     (`gh api --paginate "repos/{owner}/{repo}/labels?per_page=100"`, or the GitHub tools; `gh label list` stops at
+     30 and is refused in Claude cloud sessions); an axis it does not have is left out.
 
    A product decision is missing → `status: needs-decision` if that label exists, and in every case the exact
    question at the top of the issue.
