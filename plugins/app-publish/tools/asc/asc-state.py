@@ -201,7 +201,7 @@ def report(s: dict) -> None:
             _fields(f"version {ev['version']} {locale}", fields, dict(VERSION_FIELDS))
             shots = fields["screenshot_sets"]
             (asc.ok if shots else asc.warn)(f"  screenshot sets: {shots}")
-            asc.info(f"  creative placements: {fields['creative_placements']}")
+            asc.info(f"  creative placements: {creative(fields['creative_placements'])}")
     for locale in absent(s):
         asc.warn(f"{locale}: not in App Store Connect yet, created only by a send (metadata apply:true)")
     for locale in without_version(s):
@@ -216,6 +216,13 @@ def report(s: dict) -> None:
         asc.info(f"TestFlight group '{g['name']}' ({'internal' if g['internal'] else 'external'})")
     for level, msg in site_findings(s):
         {"ok": asc.ok, "warn": asc.warn, "ko": asc.ko}[level](msg)
+
+
+def creative(placements: list[str] | None) -> str:
+    """Visuels d'en-tête et de résultats de recherche ; l'API liste aussi chaque capture, déjà comptée par jeu."""
+    if placements is None:
+        return "not available"
+    return ", ".join(p for p in placements if p != "APP_SCREENSHOT") or "none"
 
 
 def _fields(title: str, fields: dict, required: dict) -> None:

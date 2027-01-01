@@ -9,6 +9,7 @@ import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
+from typing import ClassVar
 
 ROOT = Path(__file__).resolve().parents[1] / "plugins/app-publish"
 ASC_DIR = ROOT / "tools/asc"
@@ -28,6 +29,8 @@ repo_audit = _load("repo_audit", "repo-audit.py")
 compliance = _load("asc_compliance", "asc-compliance.py")
 preflight = _load("asc_preflight", "asc-preflight.py")
 fiche_diff = _load("fiche_diff", "fiche-diff.py")
+shots_check = _load("shots_check", "shots-check.py")
+asc_state = _load("asc_state", "asc-state.py")
 testflight = _load("asc_testflight", "asc-testflight.py")
 
 PBX = """
@@ -282,6 +285,106 @@ class FakeClient:
 
     def get_all(self, path, *_a, **_k):
         return self.answers[path]
+
+
+class ShotsCheckTests(unittest.TestCase):
+    LOCAL: ClassVar = {"iphone-large": [("1.png", "a"), ("2.png", "b")], "ipad-13": [("1.png", "c")]}
+    PHONE: ClassVar = [("x-1.png", "a", "COMPLETE"), ("x-2.png", "b", "COMPLETE")]
+    PAD: ClassVar = [("y-1.png", "c", "COMPLETE")]
+
+    def problems(self, online, local=None):
+        return [m for level, m in shots_check.compare(local or self.LOCAL, online) if level == "ko"]
+
+    def test_identical_sets_pass(self):
+        self.assertEqual(self.problems({"PHONE": self.PHONE, "PAD": self.PAD}), [])
+
+    def test_order_matters(self):
+        found = self.problems({"PHONE": self.PHONE[::-1], "PAD": self.PAD})
+        self.assertEqual(len(found), 1)
+        self.assertIn("order", found[0])
+
+    def test_changed_image_is_named_on_both_sides(self):
+        found = self.problems({"PHONE": [self.PHONE[0], ("x-2.png", "old", "COMPLETE")], "PAD": self.PAD})
+        self.assertEqual(len(found), 2)
+
+    def test_missing_set_extra_set_and_unprocessed_image(self):
+        self.assertIn("none of its 1 images", self.problems({"PHONE": self.PHONE})[0])
+        self.assertIn(
+            "WATCH", self.problems({"PHONE": self.PHONE, "PAD": self.PAD, "WATCH": [("w", "z", "COMPLETE")]})[0]
+        )
+        self.assertIn("FAILED", self.problems({"PHONE": self.PHONE, "PAD": [("y-1.png", "c", "FAILED")]})[0])
+
+    def test_empty_folder_fails(self):
+        self.assertEqual(len(self.problems({}, {"ipad-13": []})), 1)
+
+    def test_files_and_api_are_read_in_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "ipad-13").mkdir()
+            for name in ("03.png", "02.PNG", "01.png", "._01.png"):
+                (Path(tmp) / "ipad-13" / name).write_bytes(name.encode())
+            (Path(tmp) / "ipad-13" / "notes.txt").write_text("x")
+            (Path(tmp) / "ipad-13" / "folder.png").mkdir()
+            listed = sorted((Path(tmp) / "ipad-13").iterdir(), reverse=True)
+            real = Path.iterdir
+            shuffled = lambda p: iter(listed) if p.name == "ipad-13" else real(p)
+            with unittest.mock.patch.object(Path, "iterdir", shuffled):
+                found = shots_check.local_sets(Path(tmp))["ipad-13"]
+            self.assertEqual([n for n, _ in found], ["01.png", "02.PNG", "03.png"])
+        shot = {"fileName": "1.png", "sourceFileChecksum": "a", "assetDeliveryState": {"state": "COMPLETE"}}
+        answers = {
+            "/v1/appStoreVersionLocalizations/l/appScreenshotSets": [
+                {"id": "s", "attributes": {"screenshotDisplayType": "PHONE"}}
+            ],
+            "/v1/appScreenshotSets/s/appScreenshots": [{"attributes": shot}],
+        }
+        self.assertEqual(shots_check.online_sets(FakeClient(answers), "l"), {"PHONE": [("1.png", "a", "COMPLETE")]})
+
+    def test_empty_online_set_is_ignored_and_empty_locale_fails(self):
+        self.assertEqual(self.problems({"PHONE": self.PHONE, "PAD": self.PAD, "WATCH": []}), [])
+        self.assertEqual([level for level, _ in shots_check.compare({}, {})], ["ko"])
+
+    def run_main(self, online_locales, md5):
+        """Code de sortie et avertissements de la commande, sur un dossier fr-FR d'une image."""
+        shot = {"fileName": "1.png", "sourceFileChecksum": md5, "assetDeliveryState": {"state": "COMPLETE"}}
+        version = {"id": "v", "attributes": {"appVersionState": "PREPARE_FOR_SUBMISSION"}}
+        answers = {
+            "/v1/apps/1/appStoreVersions": [version],
+            "/v1/appStoreVersions/v/appStoreVersionLocalizations": [
+                {"id": x, "attributes": {"locale": x}} for x in online_locales
+            ],
+            "/v1/appStoreVersionLocalizations/fr-FR/appScreenshotSets": [
+                {"id": "s", "attributes": {"screenshotDisplayType": "PAD"}}
+            ],
+            "/v1/appScreenshotSets/s/appScreenshots": [{"attributes": shot}],
+        }
+        warned, mock = [], unittest.mock
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "fr-FR" / "ipad-13"
+            folder.mkdir(parents=True)
+            (folder / "1.png").write_bytes(b"image")
+            with (
+                mock.patch.object(sys, "argv", ["shots-check.py", "demo", "--dir", tmp]),
+                mock.patch.object(asc, "load_app", return_value={"bundle_id": "b"}),
+                mock.patch.object(asc, "token_from_env"),
+                mock.patch.object(asc, "app_id", return_value="1"),
+                mock.patch.object(asc, "Asc", return_value=FakeClient(answers)),
+                mock.patch.multiple(asc, ok=mock.DEFAULT, ko=mock.DEFAULT, warn=warned.append),
+            ):
+                return shots_check.main(), warned
+
+    def test_command_fails_on_a_difference_or_a_missing_locale(self):
+        same = "78805a221a988e79ef3f42d7c5bfd418"  # MD5 de b"image"
+        self.assertEqual(self.run_main(["fr-FR"], same), (0, []))
+        self.assertEqual(self.run_main(["fr-FR"], "other")[0], 1)
+        self.assertEqual(self.run_main(["en-US"], same)[0], 1)
+        code, warned = self.run_main(["fr-FR", "en-US"], same)
+        self.assertEqual(code, 0)
+        self.assertIn("en-US", warned[0])
+
+    def test_state_lists_creative_assets_without_the_screenshots(self):
+        self.assertEqual(asc_state.creative(["APP_SCREENSHOT"] * 3 + ["HEADER"]), "HEADER")
+        self.assertEqual(asc_state.creative(["APP_SCREENSHOT"]), "none")
+        self.assertEqual(asc_state.creative(None), "not available")
 
 
 class TestflightGroupsTests(unittest.TestCase):
