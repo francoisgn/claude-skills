@@ -147,7 +147,8 @@ platform :ios do
       sets = Dir.children(root).sort.map { |d| File.join(root, d) }.select { |d| File.directory?(d) }
       UI.user_error!("no size folder in #{root}") if sets.empty?
       checked = sets.map do |set|
-        pngs = Dir.glob(File.join(set, '*.{png,jpg,jpeg}')).sort
+        # Même règle que is_image dans asc/shots-check.py.
+        pngs = Dir.glob(File.join(set, '*.{png,jpg,jpeg}'), File::FNM_CASEFOLD).select { |f| File.file?(f) }.sort
         UI.user_error!("#{locale} #{File.basename(set)}: #{pngs.size} files, Apple takes 1 to 10") unless (1..10).cover?(pngs.size)
         pngs.each do |f|
           out = sh('sips', '-g', 'pixelWidth', '-g', 'pixelHeight', '-g', 'hasAlpha', f, log: false)

@@ -320,10 +320,16 @@ class ShotsCheckTests(unittest.TestCase):
     def test_files_and_api_are_read_in_order(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "ipad-13").mkdir()
-            for name in ("02.png", "01.png"):
+            for name in ("03.png", "02.PNG", "01.png", "._01.png"):
                 (Path(tmp) / "ipad-13" / name).write_bytes(name.encode())
             (Path(tmp) / "ipad-13" / "notes.txt").write_text("x")
-            self.assertEqual([n for n, _ in shots_check.local_sets(Path(tmp))["ipad-13"]], ["01.png", "02.png"])
+            (Path(tmp) / "ipad-13" / "folder.png").mkdir()
+            listed = sorted((Path(tmp) / "ipad-13").iterdir(), reverse=True)
+            real = Path.iterdir
+            shuffled = lambda p: iter(listed) if p.name == "ipad-13" else real(p)
+            with unittest.mock.patch.object(Path, "iterdir", shuffled):
+                found = shots_check.local_sets(Path(tmp))["ipad-13"]
+            self.assertEqual([n for n, _ in found], ["01.png", "02.PNG", "03.png"])
         shot = {"fileName": "1.png", "sourceFileChecksum": "a", "assetDeliveryState": {"state": "COMPLETE"}}
         answers = {
             "/v1/appStoreVersionLocalizations/l/appScreenshotSets": [
@@ -332,6 +338,48 @@ class ShotsCheckTests(unittest.TestCase):
             "/v1/appScreenshotSets/s/appScreenshots": [{"attributes": shot}],
         }
         self.assertEqual(shots_check.online_sets(FakeClient(answers), "l"), {"PHONE": [("1.png", "a", "COMPLETE")]})
+
+    def test_empty_online_set_is_ignored_and_empty_locale_fails(self):
+        self.assertEqual(self.problems({"PHONE": self.PHONE, "PAD": self.PAD, "WATCH": []}), [])
+        self.assertEqual([level for level, _ in shots_check.compare({}, {})], ["ko"])
+
+    def run_main(self, online_locales, md5):
+        """Code de sortie et avertissements de la commande, sur un dossier fr-FR d'une image."""
+        shot = {"fileName": "1.png", "sourceFileChecksum": md5, "assetDeliveryState": {"state": "COMPLETE"}}
+        version = {"id": "v", "attributes": {"appVersionState": "PREPARE_FOR_SUBMISSION"}}
+        answers = {
+            "/v1/apps/1/appStoreVersions": [version],
+            "/v1/appStoreVersions/v/appStoreVersionLocalizations": [
+                {"id": x, "attributes": {"locale": x}} for x in online_locales
+            ],
+            "/v1/appStoreVersionLocalizations/fr-FR/appScreenshotSets": [
+                {"id": "s", "attributes": {"screenshotDisplayType": "PAD"}}
+            ],
+            "/v1/appScreenshotSets/s/appScreenshots": [{"attributes": shot}],
+        }
+        warned, mock = [], unittest.mock
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "fr-FR" / "ipad-13"
+            folder.mkdir(parents=True)
+            (folder / "1.png").write_bytes(b"image")
+            with (
+                mock.patch.object(sys, "argv", ["shots-check.py", "demo", "--dir", tmp]),
+                mock.patch.object(asc, "load_app", return_value={"bundle_id": "b"}),
+                mock.patch.object(asc, "token_from_env"),
+                mock.patch.object(asc, "app_id", return_value="1"),
+                mock.patch.object(asc, "Asc", return_value=FakeClient(answers)),
+                mock.patch.multiple(asc, ok=mock.DEFAULT, ko=mock.DEFAULT, warn=warned.append),
+            ):
+                return shots_check.main(), warned
+
+    def test_command_fails_on_a_difference_or_a_missing_locale(self):
+        same = "78805a221a988e79ef3f42d7c5bfd418"  # MD5 de b"image"
+        self.assertEqual(self.run_main(["fr-FR"], same), (0, []))
+        self.assertEqual(self.run_main(["fr-FR"], "other")[0], 1)
+        self.assertEqual(self.run_main(["en-US"], same)[0], 1)
+        code, warned = self.run_main(["fr-FR", "en-US"], same)
+        self.assertEqual(code, 0)
+        self.assertIn("en-US", warned[0])
 
     def test_state_lists_creative_assets_without_the_screenshots(self):
         self.assertEqual(asc_state.creative(["APP_SCREENSHOT"] * 3 + ["HEADER"]), "HEADER")
