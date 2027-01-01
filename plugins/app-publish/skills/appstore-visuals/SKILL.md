@@ -58,7 +58,8 @@ texts (`appstore-listing`; captions, subtitle and keywords tell the same story),
 6. **Check**: open **every final image at full size**, one by one (a contact sheet hides a focus frame or a clipped
    clock): focus frames, status bar, empty panes, overlays, theme, real data. Then the reference's checklist
    (section 9), every language, every device; then the full
-   verification of every placement against the local set, inherited placements included.
+   verification of every placement against the local set, inherited placements included: `shots-check.py` compares the
+   screenshots (content, order, state at Apple); the header and search assets are looked at in App Store Connect.
 7. **Archive** the published set with its version.
 
 ## Graphics tool (`gfx/`)
@@ -120,6 +121,8 @@ python3 "$P/asc/asc-state.py" <app>               # screenshot sets, placements,
 - The version must be editable (`PREPARE_FOR_SUBMISSION` or rejected).
 - Several languages: `dir:` may hold one folder per locale (`en-US/iphone-large/…`), all sent at once or one with
   `locale:es-ES`; a folder of sizes alone goes to `locale:`, or to the primary locale. Send the texts of a new language first.
+- `screenshots apply:true` ends with `asc/shots-check.py <app> --dir <dir>`, which fails if an online image differs from
+  the folder; run it alone at any time (read-only).
 - `screenshots apply:true` deletes the locale's screenshots before uploading (`overwrite_screenshots`): send every
   size each time, never a partial set.
 - An occupied creative placement is replaced only with `overwrite:true`, after the operator's OK: Apple replaces by

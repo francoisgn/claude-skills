@@ -7,6 +7,7 @@
 #   base:<fiche.json> : dernière fiche envoyée ; refuse d'écraser un texte retouché à la main dans App Store Connect
 #   partial:true : envoie une fiche incomplète (URL pas encore en ligne) ; les champs vides ne sont pas touchés
 #   (cd "$F" && fastlane screenshots app:hfr-beta dir:<dossier de tailles> [apply:true])
+#   Après l'envoi, les captures en ligne sont comparées au dossier (asc/shots-check.py).
 #   Plusieurs langues : fiche: et base: prennent aussi un dossier ou un motif 'fiche.<locale>.json' (entre apostrophes),
 #   dir: un dossier par locale (en-US/iphone-large/…) ; locale:es-ES n'en traite qu'une. Une locale absente d'App Store
 #   Connect n'est créée qu'avec apply:true ; les textes envoyés sont alors relus en ligne.
@@ -189,6 +190,8 @@ platform :ios do
         force: true
       )
     end
+    # Relecture en ligne : mêmes images, même ordre, traitées par Apple.
+    sh('python3', File.expand_path('../asc/shots-check.py', __dir__), options[:app], '--dir', dir, *only)
   end
 
   desc 'Product page header and search results assets (iOS 27+); verify only unless apply:true; never submits'

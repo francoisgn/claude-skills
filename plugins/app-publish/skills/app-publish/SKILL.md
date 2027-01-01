@@ -134,6 +134,7 @@ python3 "$P/asc/asc-preflight.py" <app> [--locale <l>]   # read-only: go / no-go
 python3 "$P/asc/repo-audit.py" <repo> [--draft-config]   # read-only: an app repository, before plugging it in
 python3 "$P/asc/asc-compliance.py" <app> [--file <f> [--apply [--overwrite <field>]]]  # age, rights, categories, notes
 python3 "$P/asc/fiche-diff.py" <app> --fiche <f> [--base <last sent>] [--locale <l>]  # read-only: live texts, manual edits
+python3 "$P/asc/shots-check.py" <app> --dir <d> [--locale <l>]  # read-only: online screenshots = local folder?
 python3 "$P/asc/fiche-check.py" <f> [--app <app>] [--locale <l>] [--partial]  # Apple's limits, URLs, keywords, locales compared
 python3 "$P/asc/site-pages.py" <app> [--fiche <f> [--fill [--force]]] [--locale <l>]  # pages 200? fiche URLs = pages? fill empty ones
 # <f>: a fiche.json, a folder, or a quoted pattern 'fiche.<locale>.json'
